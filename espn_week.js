@@ -100,6 +100,8 @@
       out.gains.push([tr.date, m, r2(A - C), r2(rawIn), items]);
     }
   }
+  // whole season's matchups (for the playoff scenario calculator): [week, homeTeamId, awayTeamId]
+  out.schedule = (sch.schedule || []).filter(g => g.home?.teamId && g.away?.teamId).map(g => [g.matchupPeriodId, g.home.teamId, g.away.teamId]);
   // full rosters for this week (ownership stints and trade averages)
   out.roster = {};
   for (const tid in teams) out.roster[tid] = teams[tid].map(r => [name[r.id], r.pos, r.slot, r2(r.pts), r.gp, +(r.st[4] || 0), +(r.st[25] || 0), +(r.st[43] || 0), pro[r.pro]?.abbrev || '']);

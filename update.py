@@ -246,7 +246,7 @@ def build(store):
                 'pulled': lw.get('pulled'), 'lineups': {M[str(t)]: rows for t, rows in (lw.get('lineups') or {}).items()}}
     managers = [{'m': M[t], 'team': store['teams'][t]} for t in store['teams']]
     return {'league': store['league'], 'season': store['season'], 'updated': datetime.date.today().isoformat(),
-            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'],
+            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
             'games': games, 'optimal': optimal, 'acq': acq, 'pos': pos, 'trades': tsides, 'tradeItems': titems,
             'pickups': pickups, 'snaps': store.get('snaps', []), 'rz': store.get('rz'), 'players': players_table(store), 'stints': stints(store), 'ir': (store.get('ir') or {}).get('names', []), 'live': live, 'liveGames': live_games,
             'snapSource': 'nflverse snap counts (Pro Football Reference), offensive snaps'}
@@ -273,6 +273,8 @@ def main():
             store['players'] = {'rows': wk['players'], 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
         if isinstance(wk.get('ir'), list):
             store['ir'] = {'names': wk['ir'], 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
+        if isinstance(wk.get('schedule'), list) and len(wk['schedule']) >= 4:
+            store['schedule'] = wk['schedule']
         if wk.get('trades'):
             if len(wk['trades']) < len(store['trades']): fail('ESPN returned fewer trades than before')
             old = {t['date']: t for t in store['trades']}

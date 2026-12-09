@@ -102,7 +102,23 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .punish .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bad)}
 .punish .n{font:700 20px Outfit,sans-serif;margin-top:2px}
 .game .p.l8{color:var(--bad);font-weight:700}
-.srch input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:210px}.tavg{margin-top:10px;font-size:14px;table-layout:fixed;width:100%}.tavg th:nth-child(1){width:32%}.tavg th:nth-child(2){width:24%}.ir{color:var(--bad)}.ir small{color:inherit}
+.srch input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:210px}.scpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.scpick label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;background:var(--bg)}
+.scpick label:has(input:checked){border-color:var(--ink);background:var(--soft);font-weight:600}
+.scpick label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.scpick small{color:var(--mute);font-weight:400}
+.scres{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+.scres h4{margin:0 0 4px;font:600 18px Outfit,sans-serif}
+.scchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.scchip{font-size:12.5px;border-radius:999px;padding:3px 10px;background:var(--soft)}
+.scchip.in{background:color-mix(in srgb,var(--good) 16%,var(--bg));color:var(--good)}
+.scchip.out{background:color-mix(in srgb,var(--bad) 14%,var(--bg));color:var(--bad)}
+.scpath{border:1px solid var(--line);border-left:4px solid var(--good);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14.5px}
+.scpath.cond{border-left-color:var(--acc)}
+.scpath .lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.scpath ul{margin:4px 0 0;padding-left:18px}
+.screm{font-size:13.5px}
+.tavg{margin-top:10px;font-size:14px;table-layout:fixed;width:100%}.tavg th:nth-child(1){width:32%}.tavg th:nth-child(2){width:24%}.ir{color:var(--bad)}.ir small{color:inherit}
 .grid8 td{text-align:center}
 .grid8 td.me{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
 .trade{border-top:2px solid var(--ink);padding:12px 0 6px;margin-top:16px}
@@ -178,6 +194,11 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <div class="scroll"><table id="po-t"></table></div>
     <h3 id="br-h">Brackets</h3>
     <div id="br"></div>
+    <h3 id="sc-h">Playoff scenarios</h3>
+    <p class="lede" id="sc-l">Pick up to four managers to see every way they could all make the playoffs. Each path lists the game results needed and, where teams finish tied in wins, how many points someone needs to outscore a rival by over the rest of the regular season (ties in wins go to total points).</p>
+    <div class="scpick" id="sc-pick"></div>
+    <div id="sc-out"></div>
+    <p class="note" id="sc-n"></p>
   </section>
 
   <section id="insights">
@@ -553,6 +574,67 @@ $('#pl-q').oninput=drawPlayers;
 seg($('#pl-v'),[['stint','By stint'],['season','Whole season']],plView,v=>{plView=v;drawPlayers();});
 $('#pl-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;plSort=plSort===b.dataset.k?'avg':b.dataset.k;drawPlayers();};
 drawPlayers();
+
+/* ---- playoff scenarios ---- */
+const SC=(()=>{const R=S.regWeeks,P=S.playoffTeams||4;
+  // completed regular-season results
+  const W=Object.fromEntries(M.map(m=>[m,0])),L={...W},T={...W},PF={...W},byMu={};
+  for(const g of D.games){if(g.w>R)continue;(byMu[g.w+'|'+g.mu]??=[]).push(g);}
+  const done=new Set();
+  for(const [k,v] of Object.entries(byMu)){if(v.length!==2)continue;const [a,b]=v;done.add(+k.split('|')[0]);PF[a.m]+=a.pts;PF[b.m]+=b.pts;
+    if(a.pts>b.pts){W[a.m]++;L[b.m]++;}else if(b.pts>a.pts){W[b.m]++;L[a.m]++;}else{T[a.m]++;T[b.m]++;}}
+  // games still to play in the regular season
+  let rem=[];
+  if(D.sched)rem=D.sched.filter(([w])=>w<=R&&!done.has(w));
+  else if(D.live&&+D.live.week<=R&&!done.has(+D.live.week))rem=D.live.games.map(([a,,b])=>[+D.live.week,a,b]);
+  return {R,P,W,L,T,PF,rem};})();
+let scSel=[];
+const scRec=m=>`${SC.W[m]}–${SC.L[m]}${SC.T[m]?'–'+SC.T[m]:''}`;
+function scOutcome(mask){const w={};for(const m of M)w[m]=SC.W[m]+SC.T[m]/2;SC.rem.forEach(([,a,b],i)=>{w[(mask>>i)&1?b:a]++;});
+  const order=M.slice().sort((x,y)=>w[y]-w[x]);const cut=w[order[SC.P-1]];
+  const above=M.filter(m=>w[m]>cut),group=M.filter(m=>w[m]===cut);return {w,cut,above,group,spots:SC.P-above.length};}
+function scNeed(o,sel){ // null = fails; [] = in regardless of points; else list of points conditions
+  const conds=[];
+  for(const s of sel)if(o.w[s]<o.cut)return null;
+  const gs=sel.filter(s=>o.group.includes(s));
+  if(!gs.length||o.group.length<=o.spots)return conds;
+  if(gs.length>o.spots)return null;
+  const U=o.group.filter(m=>!sel.includes(m)),r=o.group.length-o.spots;
+  for(const s of gs){const parts=U.map(x=>{const g=SC.PF[x]-SC.PF[s];return g>=0?`${s} outscores ${x} by more than ${f2(g)}`:`${x} doesn’t outscore ${s} by ${f2(-g)} or more`;});
+    conds.push(r>=U.length?parts.join(' <b>and</b> '):r===1?parts.join(' <b>or</b> '):`at least ${r} of: ${parts.join('; ')}`);}
+  return conds;}
+function scStatus(m){let can=false,sure=true;const n=SC.rem.length;
+  for(let k=0;k<(1<<n);k++){const o=scOutcome(k);const inSure=o.w[m]>o.cut||(o.w[m]===o.cut&&o.group.length<=o.spots);const inMaybe=o.w[m]>o.cut||(o.w[m]===o.cut&&o.spots>0);if(!inSure)sure=false;if(inMaybe)can=true;}
+  return sure?'in':can?'alive':'out';}
+function drawScenarios(){const n=SC.rem.length;
+  const st=Object.fromEntries(M.map(m=>[m,n<=20?scStatus(m):'alive']));
+  const ranked=M.slice().sort((a,b)=>(SC.W[b]+SC.T[b]/2)-(SC.W[a]+SC.T[a]/2)||SC.PF[b]-SC.PF[a]);
+  $('#sc-pick').innerHTML=ranked.map(m=>`<label><input type="checkbox" value="${esc(m)}" ${scSel.includes(m)?'checked':''} ${!scSel.includes(m)&&scSel.length>=SC.P?'disabled':''}> ${esc(m)} <small>${scRec(m)} · ${f1(SC.PF[m])} pts${st[m]==='in'?' · clinched':st[m]==='out'?' · eliminated':''}</small></label>`).join('');
+  const weeksLeft=[...new Set(SC.rem.map(g=>g[0]))];
+  $('#sc-n').innerHTML=n?`Regular season games left: ${weeksLeft.map(w=>`Week ${w}`).join(', ')} (${n} games, ${(1<<Math.min(n,30)).toLocaleString('en-US')} possible win–loss combinations). Ties within a game are left out. “Outscore” means total points over the remaining regular-season weeks; current totals are shown next to each name.`:'';
+  const out=$('#sc-out');
+  if(!n){out.innerHTML=`<div class="scres"><h4>The regular season is over</h4><p>The playoff field is set; see the brackets above.</p></div>`;return;}
+  if(!scSel.length){out.innerHTML='';return;}
+  const names=scSel.length>1?scSel.slice(0,-1).map(esc).join(', ')+' and '+esc(scSel.at(-1)):esc(scSel[0]);
+  const chips=`<div class="scchips">${scSel.map(m=>`<span class="scchip ${st[m]==='in'?'in':st[m]==='out'?'out':''}">${esc(m)}: ${st[m]==='in'?'clinched':st[m]==='out'?'eliminated':'still alive'}</span>`).join('')}</div>`;
+  if(scSel.some(m=>st[m]==='out')){const o=scSel.filter(m=>st[m]==='out');out.innerHTML=`<div class="scres"><h4>Not possible: ${o.map(esc).join(' and ')} ${o.length>1?'are':'is'} eliminated</h4>${chips}</div>`;return;}
+  if(scSel.every(m=>st[m]==='in')){out.innerHTML=`<div class="scres"><h4>${scSel.length>1?'All already in':'Already in'}</h4>${chips}<p>${names} ${scSel.length>1?'have':'has'} clinched a playoff spot whatever happens.</p></div>`;return;}
+  if(n>20){out.innerHTML=`<div class="scres"><h4>Too early to list every path</h4>${chips}<p>${n} games are left, too many combinations to list. Check back with five weeks or fewer to go.</p></div>`;return;}
+  // evaluate every combination, then merge paths that only differ in a game that doesn't matter
+  let paths=[];const total=1<<n;let sure=0,maybe=0;
+  for(let k=0;k<total;k++){const need=scNeed(scOutcome(k),scSel);if(!need)continue;need.length?maybe++:sure++;paths.push({g:SC.rem.map((_,i)=>(k>>i)&1),need:need.join('|')});}
+  if(!paths.length){out.innerHTML=`<div class="scres"><h4>No path gets all of them in</h4>${chips}<p>Each can still make it, but not all at the same time.</p></div>`;return;}
+  if(paths.length<=4096){let merged=true;while(merged){merged=false;
+    outer:for(let i=0;i<paths.length;i++)for(let j=i+1;j<paths.length;j++){const a=paths[i],b=paths[j];if(a.need!==b.need)continue;let d=-1,bad=false;
+      for(let t=0;t<n;t++)if(a.g[t]!==b.g[t]){if(d>=0||a.g[t]==='*'||b.g[t]==='*'){bad=true;break;}d=t;}
+      if(!bad&&d>=0){a.g=a.g.slice();a.g[d]='*';paths.splice(j,1);merged=true;break outer;}}}}
+  paths.sort((a,b)=>(a.need?1:0)-(b.need?1:0)||a.g.filter(x=>x!=='*').length-b.g.filter(x=>x!=='*').length);
+  const gtxt=p=>{const res=SC.rem.map(([w,a,b],i)=>p.g[i]==='*'?null:`${weeksLeft.length>1?`Wk ${w}: `:''}${esc(p.g[i]?b:a)} beats ${esc(p.g[i]?a:b)}`).filter(Boolean);return res.length?res.join(' · '):'Any results'};
+  const one=scSel.length===1,verb=one?'makes':'all make';
+  out.innerHTML=`<div class="scres"><h4>${names} ${verb} it in ${sure} of ${total} result combinations${maybe?`, and in ${maybe} more with the right points`:''}</h4>${chips}<p class="screm">Each path below is a set of results that works; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
+    ${paths.map((p,i)=>`<div class="scpath ${p.need?'cond':''}"><div class="lbl">Path ${i+1}${p.need?' · results + points':' · results only'}</div><b>${gtxt(p)}</b>${p.need?`<ul>${p.need.split('|').map(c=>`<li>${c}</li>`).join('')}</ul>`:''}</div>`).join('')}</div>`;}
+$('#sc-pick').onchange=e=>{const v=e.target.value;if(!v)return;scSel=e.target.checked?[...scSel,v].slice(0,SC.P):scSel.filter(x=>x!==v);drawScenarios();};
+drawScenarios();
 
 /* ---- live ---- */
 let lvSel=0;
