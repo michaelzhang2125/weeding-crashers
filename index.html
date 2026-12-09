@@ -599,9 +599,11 @@ const SC=(()=>{const R=S.regWeeks,P=S.playoffTeams||4;
   return {R,P,W,L,T,PF,rem};})();
 let scSel=[];
 const scRec=m=>`${SC.W[m]}–${SC.L[m]}${SC.T[m]?'–'+SC.T[m]:''}`;
-function scOutcome(mask){const w={};for(const m of M)w[m]=SC.W[m]+SC.T[m]/2;SC.rem.forEach(([,a,b],i)=>{w[(mask>>i)&1?b:a]++;});
+// each remaining game has 3 outcomes: 0 = first team wins, 1 = second team wins, 2 = tie
+const scDigits=k=>{const d=[];for(let i=0;i<SC.rem.length;i++){d.push(k%3);k=Math.floor(k/3);}return d;};
+function scOutcome(k){const d=scDigits(k),w={};for(const m of M)w[m]=SC.W[m]+SC.T[m]/2;SC.rem.forEach(([,a,b],i)=>{if(d[i]===0)w[a]++;else if(d[i]===1)w[b]++;else{w[a]+=.5;w[b]+=.5;}});
   const order=M.slice().sort((x,y)=>w[y]-w[x]);const cut=w[order[SC.P-1]];
-  const above=M.filter(m=>w[m]>cut),group=M.filter(m=>w[m]===cut);return {w,cut,above,group,spots:SC.P-above.length};}
+  const above=M.filter(m=>w[m]>cut),group=M.filter(m=>w[m]===cut);return {d,w,cut,above,group,spots:SC.P-above.length};}
 function scNeed(o,sel){ // null = fails; [] = in regardless of points; else list of points conditions
   const conds=[];
   for(const s of sel)if(o.w[s]<o.cut)return null;
@@ -612,15 +614,16 @@ function scNeed(o,sel){ // null = fails; [] = in regardless of points; else list
   for(const s of gs){const parts=U.map(x=>{const g=SC.PF[x]-SC.PF[s];return g>=0?`${s} outscores ${x} by more than ${f2(g)}`:`${x} doesn’t outscore ${s} by ${f2(-g)} or more`;});
     conds.push(r>=U.length?parts.join(' <b>and</b> '):r===1?parts.join(' <b>or</b> '):`at least ${r} of: ${parts.join('; ')}`);}
   return conds;}
-function scStatus(m){let can=false,sure=true;const n=SC.rem.length;
-  for(let k=0;k<(1<<n);k++){const o=scOutcome(k);const inSure=o.w[m]>o.cut||(o.w[m]===o.cut&&o.group.length<=o.spots);const inMaybe=o.w[m]>o.cut||(o.w[m]===o.cut&&o.spots>0);if(!inSure)sure=false;if(inMaybe)can=true;}
+const SC_MAX=13; // 3^13 ≈ 1.6 million combinations
+function scStatus(m){let can=false,sure=true;const N=3**SC.rem.length;
+  for(let k=0;k<N;k++){const o=scOutcome(k);const inSure=o.w[m]>o.cut||(o.w[m]===o.cut&&o.group.length<=o.spots);const inMaybe=o.w[m]>o.cut||(o.w[m]===o.cut&&o.spots>0);if(!inSure)sure=false;if(inMaybe)can=true;if(can&&!sure)break;}
   return sure?'in':can?'alive':'out';}
-function drawScenarios(){const n=SC.rem.length;
-  const st=Object.fromEntries(M.map(m=>[m,n<=20?scStatus(m):'alive']));
+function drawScenarios(){const n=SC.rem.length,ok=n<=SC_MAX;
+  const st=Object.fromEntries(M.map(m=>[m,ok?scStatus(m):'alive']));
   const ranked=M.slice().sort((a,b)=>(SC.W[b]+SC.T[b]/2)-(SC.W[a]+SC.T[a]/2)||SC.PF[b]-SC.PF[a]);
   $('#sc-pick').innerHTML=ranked.map(m=>`<label><input type="checkbox" value="${esc(m)}" ${scSel.includes(m)?'checked':''} ${!scSel.includes(m)&&scSel.length>=SC.P?'disabled':''}> ${esc(m)} <small>${scRec(m)} · ${f1(SC.PF[m])} pts${st[m]==='in'?' · clinched':st[m]==='out'?' · eliminated':''}</small></label>`).join('');
   const weeksLeft=[...new Set(SC.rem.map(g=>g[0]))];
-  $('#sc-n').innerHTML=n?`Regular season games left: ${weeksLeft.map(w=>`Week ${w}`).join(', ')} (${n} games, ${(1<<Math.min(n,30)).toLocaleString('en-US')} possible win–loss combinations). Ties within a game are left out. “Outscore” means total points over the remaining regular-season weeks; current totals are shown next to each name.`:'';
+  $('#sc-n').innerHTML=n?`Regular season games left: ${weeksLeft.map(w=>`Week ${w}`).join(', ')} (${n} games). Each game can be a win, a loss or a tie, so there are ${(3**n).toLocaleString('en-US')} possible sets of results; a tie counts as half a win. “Outscore” means total points over the remaining regular-season weeks; current totals are shown next to each name.`:'';
   const out=$('#sc-out');
   if(!n){out.innerHTML=`<div class="scres"><h4>The regular season is over</h4><p>The playoff field is set; see the brackets above.</p></div>`;return;}
   if(!scSel.length){out.innerHTML='';return;}
@@ -628,19 +631,28 @@ function drawScenarios(){const n=SC.rem.length;
   const chips=`<div class="scchips">${scSel.map(m=>`<span class="scchip ${st[m]==='in'?'in':st[m]==='out'?'out':''}">${esc(m)}: ${st[m]==='in'?'clinched':st[m]==='out'?'eliminated':'still alive'}</span>`).join('')}</div>`;
   if(scSel.some(m=>st[m]==='out')){const o=scSel.filter(m=>st[m]==='out');out.innerHTML=`<div class="scres"><h4>Not possible: ${o.map(esc).join(' and ')} ${o.length>1?'are':'is'} eliminated</h4>${chips}</div>`;return;}
   if(scSel.every(m=>st[m]==='in')){out.innerHTML=`<div class="scres"><h4>${scSel.length>1?'All already in':'Already in'}</h4>${chips}<p>${names} ${scSel.length>1?'have':'has'} clinched a playoff spot whatever happens.</p></div>`;return;}
-  if(n>20){out.innerHTML=`<div class="scres"><h4>Too early to list every path</h4>${chips}<p>${n} games are left, too many combinations to list. Check back with five weeks or fewer to go.</p></div>`;return;}
-  // evaluate every combination, then merge paths that only differ in a game that doesn't matter
-  let paths=[];const total=1<<n;let sure=0,maybe=0;
-  for(let k=0;k<total;k++){const need=scNeed(scOutcome(k),scSel);if(!need)continue;need.length?maybe++:sure++;paths.push({g:SC.rem.map((_,i)=>(k>>i)&1),need:need.join('|')});}
+  if(!ok){out.innerHTML=`<div class="scres"><h4>Too early to list every path</h4>${chips}<p>${n} games are left, too many combinations to list. Check back with three weeks or fewer to go.</p></div>`;return;}
+  // evaluate every combination; each path holds, per game, the set of outcomes it allows (bits: 1 first wins, 2 second wins, 4 tie)
+  let paths=[];const total=3**n;let sure=0,maybe=0;
+  for(let k=0;k<total;k++){const o=scOutcome(k),need=scNeed(o,scSel);if(!need)continue;need.length?maybe++:sure++;paths.push({g:o.d.map(x=>1<<x),need:need.join('|')});}
   if(!paths.length){out.innerHTML=`<div class="scres"><h4>No path gets all of them in</h4>${chips}<p>Each can still make it, but not all at the same time.</p></div>`;return;}
-  if(paths.length<=4096){let merged=true;while(merged){merged=false;
-    outer:for(let i=0;i<paths.length;i++)for(let j=i+1;j<paths.length;j++){const a=paths[i],b=paths[j];if(a.need!==b.need)continue;let d=-1,bad=false;
-      for(let t=0;t<n;t++)if(a.g[t]!==b.g[t]){if(d>=0||a.g[t]==='*'||b.g[t]==='*'){bad=true;break;}d=t;}
-      if(!bad&&d>=0){a.g=a.g.slice();a.g[d]='*';paths.splice(j,1);merged=true;break outer;}}}}
-  paths.sort((a,b)=>(a.need?1:0)-(b.need?1:0)||a.g.filter(x=>x!=='*').length-b.g.filter(x=>x!=='*').length);
-  const gtxt=p=>{const res=SC.rem.map(([w,a,b],i)=>p.g[i]==='*'?null:`${weeksLeft.length>1?`Wk ${w}: `:''}${esc(p.g[i]?b:a)} beats ${esc(p.g[i]?a:b)}`).filter(Boolean);return res.length?res.join(' · '):'Any results'};
+  if(paths.length<=6000){const groups={};for(const p of paths)(groups[p.need]??=[]).push(p);paths=[];
+    for(const list of Object.values(groups)){let ps=list,merged=true;
+      while(merged){merged=false;const seen=new Map(),next=[];
+        for(let t=0;t<n&&!merged;t++){seen.clear();
+          for(const p of ps){const key=p.g.map((x,i)=>i===t?'_':x).join(',');(seen.get(key)??seen.set(key,[]).get(key)).push(p);}
+          for(const grp of seen.values()){if(grp.length<2)continue;const mask=grp.reduce((a,p)=>a|p.g[t],0);if(grp.some(p=>p.g[t]===mask))continue;
+            const keep=ps.filter(p=>!grp.includes(p));const g=grp[0].g.slice();g[t]=mask;ps=[...keep,{g,need:grp[0].need}];merged=true;break;}}}
+      paths.push(...ps);}}
+  const fixed=p=>p.g.filter(x=>x!==7).length;
+  paths.sort((a,b)=>(a.need?1:0)-(b.need?1:0)||fixed(a)-fixed(b));
   const one=scSel.length===1;
-  out.innerHTML=`<div class="scres"><h4>${names} ${one?'is':'are all'} in with ${sure} of the ${total} possible sets of results${maybe?`, and could get in with ${maybe} more depending on points`:''}</h4>${chips}<p class="screm">Each path below is a set of results that works; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
+  const res=(w,a,b,m)=>{const pre=weeksLeft.length>1?`Wk ${w}: `:'';const A=esc(a),B=esc(b);
+    return pre+({1:`${A} beats ${B}`,2:`${B} beats ${A}`,4:`${A} and ${B} tie`,5:`${A} doesn’t lose to ${B}`,6:`${B} doesn’t lose to ${A}`,3:`${A} and ${B} don’t tie`}[m]);};
+  const gtxt=p=>{const r=SC.rem.map(([w,a,b],i)=>p.g[i]===7?null:res(w,a,b,p.g[i])).filter(Boolean);return r.length?r.join(' · '):'Any results'};
+  const all=one?'':scSel.length===2?' both':' all',T=total.toLocaleString('en-US');
+  const head=sure?`${names} ${one?'is':'are'}${all} in with ${sure.toLocaleString('en-US')} of the ${T} possible sets of results${maybe?`, and could get in with ${maybe.toLocaleString('en-US')} more depending on points`:''}`:`${names} can${all} get in only with the right points: ${maybe.toLocaleString('en-US')} of the ${T} possible sets of results give a chance`;
+  out.innerHTML=`<div class="scres"><h4>${head}</h4>${chips}<p class="screm">Each path below is a set of results that works; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
     ${paths.map((p,i)=>`<div class="scpath ${p.need?'cond':''}"><div class="lbl">Path ${i+1}${p.need?' · results + points':' · results only'}</div><b>${gtxt(p)}</b>${p.need?`<ul>${p.need.split('|').map(c=>`<li>${c}</li>`).join('')}</ul>`:''}</div>`).join('')}</div>`;}
 $('#sc-pick').onchange=e=>{const v=e.target.value;if(!v)return;scSel=e.target.checked?[...scSel,v].slice(0,SC.P):scSel.filter(x=>x!==v);drawScenarios();};
 drawScenarios();
