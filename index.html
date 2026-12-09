@@ -397,8 +397,10 @@ function seedInfo(){const rows=rank(table('reg'));
   return rows.map((r,i)=>{const gl=S.regWeeks-r.gp,max=r.W+gl;const others=rows.filter(x=>x!==r);
     const canPass=others.filter(x=>x.W+(S.regWeeks-x.gp)>=r.W).length;const ahead=others.filter(x=>x.W>max).length;
     return {...r,seed:i+1,gl,status:canPass<4?'ok':ahead>=4?'out':i<4?'in':'alive'};});}
+let ODDS=D.odds||null;
+const poPct=m=>{const v=ODDS?.[m];if(v==null)return '–';const p=v*100;return p>=99.95?'100%':p<=0.05&&p>0?'<0.1%':p===0?'0%':(p>=99.5?p.toFixed(1):p.toFixed(1).replace(/\.0$/,''))+'%';};
 function drawPlayoffs(){const si=seedInfo();const fourth=si[3];
-  $('#po-t').innerHTML=`<thead><tr><th>Seed</th><th class="l">Team</th><th class="l">Manager</th><th>W</th><th>L</th><th>PF</th><th>Games back</th><th>Left</th><th class="l">Status</th></tr></thead><tbody>${si.map(r=>`<tr class="${r.seed<=4?'in':''}"><td>${r.seed}</td><td class="l"><b>${esc(r.team)}</b></td><td class="l">${esc(r.m)}</td><td>${r.W}</td><td>${r.L}</td><td>${f2(r.pf)}</td><td>${r.seed<=4?'–':Math.max(0,fourth.W-r.W)}</td><td>${r.gl}</td><td class="l">${{ok:'<span class="tag ok">Clinched playoffs</span>',out:'<span class="tag out">Eliminated</span>',in:'<span class="tag">In, not clinched</span>',alive:'<span class="tag">Out, still alive</span>'}[r.status]}</td></tr>`).join('')}</tbody>`;
+  $('#po-t').innerHTML=`<thead><tr><th>Seed</th><th class="l">Team</th><th class="l">Manager</th><th>W</th><th>L</th><th>PF</th><th>Games back</th><th class="tip-h"><button type="button" style="cursor:help">Playoff %</button><span class="tt" role="tooltip">ESPN’s simulated chance of making the playoffs. Refreshed from ESPN when the page opens.</span></th><th class="l">Status</th></tr></thead><tbody>${si.map(r=>`<tr class="${r.seed<=4?'in':''}"><td>${r.seed}</td><td class="l"><b>${esc(r.team)}</b></td><td class="l">${esc(r.m)}</td><td>${r.W}</td><td>${r.L}</td><td>${f2(r.pf)}</td><td>${r.seed<=4?'–':Math.max(0,fourth.W-r.W)}</td><td>${poPct(r.m)}</td><td class="l">${{ok:'<span class="tag ok">Clinched playoffs</span>',out:'<span class="tag out">Eliminated</span>',in:'<span class="tag">In, not clinched</span>',alive:'<span class="tag">Out, still alive</span>'}[r.status]}</td></tr>`).join('')}</tbody>`;
   const done=lastW>=S.regWeeks;$('#br-h').textContent=done?'Brackets':'Projected brackets (if the season ended today)';
   const seedM=si.map(r=>r.m);
   const sc=(m,[a,b])=>{let s=0,n=0;for(let w=a;w<=b;w++){if(G[w]?.[m]&&weeks.includes(w)){s+=G[w][m].pts;n++;}}return n?s:null;};
@@ -679,6 +681,7 @@ async function livePoll(){if(!D.live||!D.tids||liveBusy||document.hidden)return;
     const games=(ms.schedule||[]).filter(g=>g.matchupPeriodId===W).map(g=>[D.tids[String(g.home?.teamId)],Math.round((g.home?.totalPointsLive??g.home?.totalPoints??0)*100)/100,D.tids[String(g.away?.teamId)],Math.round((g.away?.totalPointsLive??g.away?.totalPoints??0)*100)/100]);
     if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();}
   }catch(e){console.warn('Live scores could not be refreshed from ESPN',e);}finally{liveBusy=false;}}
+if(D.tids)fetch(ESPN+'/segments/0/leagues/733858481?view=mStandings',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const o={};for(const t of j.teams||[]){const m=D.tids[String(t.id)];if(m)o[m]=t.currentSimulationResults?.playoffPct??null;}if(Object.keys(o).length===8){ODDS=o;drawPlayoffs();}}).catch(()=>{});
 if(D.live&&D.tids){livePoll();setInterval(livePoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll();});}
 
 /* ---- routing ---- */

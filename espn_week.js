@@ -100,6 +100,8 @@
       out.gains.push([tr.date, m, r2(A - C), r2(rawIn), items]);
     }
   }
+  // ESPN's simulated playoff chances per team (0-1)
+  try { const stn = await get('?view=mStandings'); out.odds = Object.fromEntries((stn.teams || []).map(t => [t.id, t.currentSimulationResults?.playoffPct ?? null])); } catch (e) { out.odds = null; }
   // whole season's matchups (for the playoff scenario calculator): [week, homeTeamId, awayTeamId]
   out.schedule = (sch.schedule || []).filter(g => g.home?.teamId && g.away?.teamId).map(g => [g.matchupPeriodId, g.home.teamId, g.away.teamId]);
   // full rosters for this week (ownership stints and trade averages)
