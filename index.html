@@ -125,6 +125,8 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .screm{font-size:13.5px}
 .tavg{margin-top:10px;font-size:14px;table-layout:fixed;width:100%}.tavg th:nth-child(1){width:32%}.tavg th:nth-child(2){width:24%}.ir{color:var(--bad)}.ir small{color:inherit}
 .grid8 td{text-align:center}
+.grid8 tfoot td{border-top:2px solid var(--ink);padding-top:8px;vertical-align:top}
+.grid8 tfoot td.l{text-align:left}
 .grid8 td.me{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
 .trade{border-top:2px solid var(--ink);padding:12px 0 6px;margin-top:16px}
 .trade .meta{font-size:13px;color:var(--mute)}
@@ -219,7 +221,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
   <section id="swap">
     <h2 id="sw-h">Schedule swap</h2>
-    <p class="lede">Read across a row: that manager's real weekly scores played against the opponents on each column's schedule. Outlined cells are real records. Regular season only.</p>
+    <p class="lede">Read across a row: that manager's real weekly scores played against the opponents on each column's schedule. Outlined cells are real records. The bottom row averages each column: how many wins the typical manager would have with that schedule, so a higher number means an easier schedule. Regular season only.</p>
     <div class="scroll"><table class="grid8" id="sw-t"></table></div>
     <h3>Week by week</h3>
     <div class="ctrl"><label>Scores of <select id="sw-a"></select></label><label>with the schedule of <select id="sw-b"></select></label><b id="sw-rec"></b></div>
@@ -371,7 +373,7 @@ const hi=D.games.reduce((a,g)=>g.pts>a.pts?g:a,{pts:0});
 const wkHi={};{const byW={};for(const g of D.games)(byW[g.w]??=[]).push(g);for(const gs of Object.values(byW)){const mx=Math.max(...gs.map(g=>g.pts));for(const g of gs)if(g.pts===mx)wkHi[g.m]=(wkHi[g.m]||0)+1;}}
 const wkTop=(()=>{const n=Math.max(0,...Object.values(wkHi));return {n,who:M.filter(m=>wkHi[m]===n)};})();
 const ap=allPlay();const lucky=M.slice().sort((a,b)=>ap[b].luck-ap[a].luck)[0];
-$('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`${wkTop.n}`,`Weekly high scores · ${wkTop.who.join(', ')}`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
+$('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`${wkTop.n}`,`Weekly scoring titles · ${wkTop.who.join(', ')}`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
 if(D.live){const L=D.live;$('#livebar').hidden=false;$('#livebar').innerHTML=`<div class="lh"><a href="#live" style="color:inherit">Week ${esc(L.week)} in progress</a>${L.pulled?` · scores as of ${esc(new Date(L.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</div><div class="lg">${L.games.map(([a,pa,b,pb])=>`<div class="mu"><div><span>${esc(a)}</span><b>${f2(pa)}</b></div><div><span>${esc(b)}</span><b>${f2(pb)}</b></div></div>`).join('')}</div>`;}
 $('#foot').textContent=`Data: ESPN league "${D.league}" and weekly scores through Week ${lastW}. Bench, positions and trades come from ESPN rosters through Week ${D.throughWeek}. Updated ${D.updated}.`;
 
@@ -430,7 +432,7 @@ function drawInsights(){const ap=allPlay();const max=Math.max(...M.map(m=>Math.a
 function swapRec(a,b){let W=0,L=0,T=0;const rows=[];for(const w of weeks){if(w>S.regWeeks)continue;const sa=G[w][a].pts;let opp=G[w][b].opp;if(a!==b&&opp===a)opp=b;if(a===b)opp=G[w][a].opp;const so=G[w][opp].pts;const r=sa>so?'W':sa<so?'L':'T';if(r==='W')W++;else if(r==='L')L++;else T++;rows.push([w,opp,sa,so,r]);}return {W,L,T,rows};}
 function drawSwap(){const recs={};let mx=0,mn=99;for(const a of M)for(const b of M){const r=swapRec(a,b);recs[a+'|'+b]=r;mx=Math.max(mx,r.W);mn=Math.min(mn,r.W);}
   const shade=v=>{const t=(v-mn)/Math.max(1,mx-mn);return `color-mix(in srgb,${t>=.5?'var(--good)':'var(--bad)'} ${Math.round(Math.abs(t-.5)*2*30)}%,transparent)`;};
-  $('#sw-t').innerHTML=`<thead><tr><th class="l">Scores ↓ · schedule →</th>${M.map(m=>`<th>${esc(m)}</th>`).join('')}<th class="l">Best</th><th class="l">Worst</th></tr></thead><tbody>${M.map(a=>{const row=M.map(b=>recs[a+'|'+b]);const best=M[row.reduce((bi,r,i)=>r.W>row[bi].W?i:bi,0)],worst=M[row.reduce((bi,r,i)=>r.W<row[bi].W?i:bi,0)];const rb=recs[a+'|'+best],rw=recs[a+'|'+worst];return `<tr><td class="l"><b>${esc(a)}</b></td>${M.map(b=>{const r=recs[a+'|'+b];return `<td class="${a===b?'me':''}" style="background:${shade(r.W)}">${r.W}–${r.L}${r.T?'–'+r.T:''}</td>`;}).join('')}<td class="l">${rb.W}–${rb.L} (${esc(best)})</td><td class="l">${rw.W}–${rw.L} (${esc(worst)})</td></tr>`;}).join('')}</tbody>`;
+  $('#sw-t').innerHTML=`<thead><tr><th class="l">Scores ↓ · schedule →</th>${M.map(m=>`<th>${esc(m)}</th>`).join('')}<th class="l">Best</th><th class="l">Worst</th></tr></thead><tbody>${M.map(a=>{const row=M.map(b=>recs[a+'|'+b]);const best=M[row.reduce((bi,r,i)=>r.W>row[bi].W?i:bi,0)],worst=M[row.reduce((bi,r,i)=>r.W<row[bi].W?i:bi,0)];const rb=recs[a+'|'+best],rw=recs[a+'|'+worst];return `<tr><td class="l"><b>${esc(a)}</b></td>${M.map(b=>{const r=recs[a+'|'+b];return `<td class="${a===b?'me':''}" style="background:${shade(r.W)}">${r.W}–${r.L}${r.T?'–'+r.T:''}</td>`;}).join('')}<td class="l">${rb.W}–${rb.L} (${esc(best)})</td><td class="l">${rw.W}–${rw.L} (${esc(worst)})</td></tr>`;}).join('')}</tbody>${(()=>{const avg=b=>M.reduce((s,a)=>s+recs[a+'|'+b].W+recs[a+'|'+b].T/2,0)/M.length;const av=M.map(avg),hi=Math.max(...av),lo=Math.min(...av);return `<tfoot><tr><td class="l" title="Average wins every manager would have with this schedule. Higher = easier."><b>Avg wins</b></td>${av.map(v=>`<td><b>${v.toFixed(2)}</b>${v===hi?'<br><small class="fig-l">easiest</small>':v===lo?'<br><small class="fig-l">toughest</small>':''}</td>`).join('')}<td></td><td></td></tr></tfoot>`;})()}`;
   drawSwapDetail();}
 function drawSwapDetail(){const a=$('#sw-a').value,b=$('#sw-b').value,r=swapRec(a,b);
   $('#sw-rec').textContent=`Record: ${r.W}–${r.L}${r.T?'–'+r.T:''}`;
