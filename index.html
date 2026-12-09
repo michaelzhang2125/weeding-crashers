@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weeding Crashers Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a league office report, dense and ordered like a sports desk
+   IDEA the league's printed weekly bulletin: standings board up top, sections as tabs
+   PICTURE each tab opens with its board or chart full width (standings, bracket, swap grid, charts)
+   COLOUR sky #4fb3e8 band, ink #10223a, orange #ff7a1a for what matters, eight team colours for lines
+   TYPE Outfit 600 for titles and figures, Inter for text and tables
+   LAYOUT sky band with finding + figure row, sticky tab row, one section at a time; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dfe6ee,#22344b);--soft:light-dark(#f2f6fa,#12233a);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#eaf6ff);--acc:#ff7a1a;--good:light-dark(#137a4b,#4fd18f);--bad:light-dark(#c0392b,#ff7d6e);--hi:light-dark(#e8f4fd,#173a58)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
+.band{padding:clamp(22px,3.5vw,44px) max(4vw,16px)}
+.top{background:var(--sky);color:var(--skyink)}
+.top .league{font:600 15px Outfit,sans-serif;opacity:.85}
+.top h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:.2em 0 .5em;text-wrap:balance;max-width:24ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-top:2px solid currentColor}
+.figs div{padding:10px 14px 4px 0}
+.live{margin-top:18px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.live .lh{font:600 15px Outfit,sans-serif;margin-bottom:8px}
+.live .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px}
+.live .mu{background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px}
+.live .mu div{display:flex;justify-content:space-between;gap:8px}
+.live .mu b{font-variant-numeric:tabular-nums}
+.fig-n{font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1;white-space:nowrap}
+.fig-l{font-size:13px;opacity:.85}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px)}
+nav a{flex:none;padding:13px 12px 11px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
+nav .sep{flex:none;width:1px;background:var(--line);margin:10px 6px}
+main section{display:none}
+main section.on{display:block}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h3{font-size:19px;margin:28px 0 8px}
+.lede{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px}
+.ctrl label{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 30px 8px 10px;min-height:44px}
+select:focus-visible,nav a:focus-visible,button:focus-visible,th button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg);border:0;padding:0 14px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px;vertical-align:bottom}
+th button{all:unset;cursor:pointer}
+th button[data-on]::after{content:" \25BE";color:var(--acc)}
+td.l,th.l{text-align:left}
+td{font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--soft)}
+.sticky td:first-child,.sticky th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.in td{background:var(--hi)}
+.pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.tag.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.tag.out{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0;max-width:80ch}
+.fig{position:relative;min-height:380px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.legend button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:0 12px 0 8px;min-height:36px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.legend button[aria-pressed=false]{opacity:.4}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:3;min-width:150px}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+.bars .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.bars .t{height:22px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.bars .t span{position:absolute;top:0;bottom:0;border-radius:4px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.stackbar{display:flex;height:20px;border-radius:4px;overflow:hidden;background:var(--soft)}
+.stackbar span{display:block;height:100%}
+.bracket{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:0 26px;align-items:center;margin:8px 0 26px}
+.game{border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);margin:10px 0}
+.game .h{font-size:12px;color:var(--mute);padding:4px 10px;background:var(--soft)}
+.game .p{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-top:1px solid var(--line)}
+.game .p:first-of-type{border-top:0}
+.game .p .s{font-variant-numeric:tabular-nums;font-weight:600}
+.game .p.w{font-weight:700}
+.game .sd{color:var(--mute);font-size:12px;margin-right:6px}
+.col{position:relative}
+.champ{border:2px solid var(--acc);border-radius:10px;padding:12px;text-align:center}
+.champ .n{font:700 20px Outfit,sans-serif}
+.place{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;margin-top:14px}
+.punish{border:2px solid var(--bad);border-radius:10px;padding:14px 12px;text-align:center;background:color-mix(in srgb,var(--bad) 7%,var(--bg))}
+.punish .ic{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:4px 0 8px}
+.punish svg{display:block}
+.punish .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bad)}
+.punish .n{font:700 20px Outfit,sans-serif;margin-top:2px}
+.game .p.l8{color:var(--bad);font-weight:700}
+.srch input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:210px}.tavg{margin-top:10px;font-size:14px;table-layout:fixed;width:100%}.tavg th:nth-child(1){width:32%}.tavg th:nth-child(2){width:24%}.ir{color:var(--bad)}.ir small{color:inherit}
+.grid8 td{text-align:center}
+.grid8 td.me{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+.trade{border-top:2px solid var(--ink);padding:12px 0 6px;margin-top:16px}
+.trade .meta{font-size:13px;color:var(--mute)}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:8px}
+.sides .who{font:600 17px Outfit,sans-serif}
+.sides .g{font:600 22px Outfit,sans-serif}
+.sides p{margin:4px 0;font-size:14px}
+.lvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin:4px 0 18px}
+.lvc{all:unset;box-sizing:border-box;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:block}
+.lvc[aria-pressed=true]{border-color:var(--acc)}
+.lvc:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lvc .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lvc .sc{font:600 22px Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.lvc .pj{font-size:12px;color:var(--mute)}
+.lvc .lead{font-weight:700}
+.wp{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:8px 0 2px;display:flex}
+.wp span{display:block;height:100%}
+.lvt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.lvt h3{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lvt h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.lvt td.sl{color:var(--mute);font-size:12px;text-align:left;width:3.5em}
+.lvt td.pl{text-align:left;white-space:normal}
+.lvt td.pl small{color:var(--mute);font-size:12px}
+.lvt tr.bn td{color:var(--mute)}
+.dot{display:inline-block;flex:none;width:8px;height:8px;min-width:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.live{background:var(--acc)}.dot.done{background:var(--mute)}.dot.pre{background:transparent;border:1.5px solid var(--mute)}.dot.bye{background:var(--line)}
+@media(max-width:700px){.lvt{grid-template-columns:minmax(0,1fr)}}
+th.tip-h{position:relative}
+th .tt{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:4;width:max-content;max-width:260px;white-space:normal;text-align:left;font:400 13px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+th.tr .tt{left:auto;right:0}
+th.tip-h:hover .tt,th.tip-h:focus-within .tt{display:block}
+th.tip-h button{text-decoration:underline dotted color-mix(in srgb,var(--mute) 60%,transparent);text-underline-offset:3px}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.bracket{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bracket .col3{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}.sides{grid-template-columns:minmax(0,1fr)}.bracket{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:no-preference){main section.on{animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="league" id="lg">Weeding Crashers · 2026</div>
+  <h1 id="finding">League tracker</h1>
+  <div class="figs" id="figs"></div>
+  <div class="live" id="livebar" hidden></div>
+</header>
+<nav id="nav" aria-label="Sections">
+  <a href="#live">Live</a><a href="#standings">Standings</a><a href="#playoffs">Playoffs</a><a href="#swap">Schedule swap</a><a href="#trades">Trades &amp; pickups</a><a href="#insights">Insights</a>
+  <span class="sep"></span>
+  <a href="#leaders">Stat leaders</a><a href="#players">Players</a><a href="#positions">Positions</a><a href="#points">Points</a>
+</nav>
+<main class="band">
+  <section id="live">
+    <h2 id="lv-h">Live scores</h2>
+    <p class="lede" id="lv-l">This week's matchups with every lineup, points so far and ESPN's projections.</p>
+    <div class="lvg" id="lv-g"></div>
+    <div id="lv-d"></div>
+    <p class="note" id="lv-n"></p>
+  </section>
+
+  <section id="standings">
+    <h2 id="st-h">Standings</h2>
+    <p class="lede">Every stat for every team. Click a column to sort; switch between the whole season, the regular season and the playoffs.</p>
+    <div class="ctrl"><div class="seg" id="st-mode"></div></div>
+    <p class="note" id="st-live" hidden></p>
+    <div class="scroll"><table class="sticky" id="st-t"></table></div>
+    <p class="note">TD = passing + rushing + receiving. RZ10 / RZ20 TD% = starters' TDs ÷ opportunities (carries + targets + pass attempts) from inside the opponent's 10 / 20; these update once a week, after the NFL play-by-play for a finished week is published, so they don't include the week in progress. Bench = points left on the bench (best possible lineup minus what started). Util = PF ÷ (PF + bench). Volatility = standard deviation of weekly scores ÷ average (lower is steadier). Waiver and Trade In are starters' points from pickups and traded-for players; Trade gain is the net gain from trades (see Trades &amp; pickups).</p>
+  </section>
+
+  <section id="playoffs">
+    <h2 id="po-h">Playoff picture</h2>
+    <p class="lede" id="po-l">Top four make the main bracket, bottom four play for 5th to 8th, and whoever finishes 8th runs the beer mile. Ties in wins go to total points.</p>
+    <div class="scroll"><table id="po-t"></table></div>
+    <h3 id="br-h">Brackets</h3>
+    <div id="br"></div>
+  </section>
+
+  <section id="insights">
+    <h2 id="in-h">Insights</h2>
+    <p class="lede">All-play is each team's record if it played everyone every week. Luck is actual wins minus expected wins. Volatility is how much weekly scores swing (standard deviation ÷ average). Regular season only.</p>
+    <div class="two">
+      <div><h3 style="margin-top:4px">Luck: actual wins vs expected</h3><div class="bars" id="luck"></div></div>
+      <div><h3 style="margin-top:4px">Volatility</h3><div class="bars" id="vol"></div></div>
+    </div>
+    <h3>All numbers</h3>
+    <div class="scroll"><table class="sticky" id="in-t"></table></div>
+  </section>
+
+  <section id="swap">
+    <h2 id="sw-h">Schedule swap</h2>
+    <p class="lede">Read across a row: that manager's real weekly scores played against the opponents on each column's schedule. Outlined cells are real records. Regular season only.</p>
+    <div class="scroll"><table class="grid8" id="sw-t"></table></div>
+    <h3>Week by week</h3>
+    <div class="ctrl"><label>Scores of <select id="sw-a"></select></label><label>with the schedule of <select id="sw-b"></select></label><b id="sw-rec"></b></div>
+    <div class="scroll"><table id="sw-d"></table></div>
+  </section>
+
+  <section id="trades">
+    <h2 id="tr-h">Trades &amp; pickups</h2>
+    <p class="lede">Where each team's starting points come from, every trade judged by net gain, and the best waiver pickups.</p>
+    <div class="scroll"><table id="src-t"></table></div>
+    <p class="note"><span class="sw" style="background:var(--sky)"></span> Drafted &nbsp; <span class="sw" style="background:var(--acc)"></span> Waiver/FA &nbsp; <span class="sw" style="background:#8e5bd8"></span> Trade</p>
+    <p class="note">Net gain, each week after a trade: your starters' actual points minus what your lineup would have scored without the trade (received players out, given-up players back, each vacated slot filled by the best eligible player you'd have had). Both sides can gain. In each trade card, <b>Avg with old team</b> and <b>Avg with new team</b> are the player's fantasy points per start for the team that traded him away (before the trade) and the team that got him (after); 0 if he never started for that team.</p>
+    <h3>Trades</h3>
+    <div id="tr-list"></div>
+    <h3>Waiver and free-agent pickups</h3>
+    <div class="ctrl"><label>Manager <select id="pk-m"></select></label></div>
+    <div class="scroll"><table id="pk-t"></table></div>
+  </section>
+
+  <section id="leaders">
+    <h2 id="ld-h">Stat leaders</h2>
+    <div class="ctrl"><label>Stat <select id="ld-s"></select></label><div class="seg" id="ld-mode"></div></div>
+    <p class="lede" id="ld-desc"></p>
+    <p class="note" id="ld-live" hidden></p>
+    <div class="bars" id="ld"></div>
+  </section>
+  <section id="players">
+    <h2>Most valuable players</h2>
+    <p class="lede">The top 75 ownership stints by average fantasy points per game. A stint is a run of consecutive weeks on one fantasy roster, so a player who changed teams appears once for each team. All stats cover only that stint; switch to <b>Whole season</b> to combine each player's stints into one row. <b>Opps</b> = carries + targets + pass attempts from inside the opponent's 20- or 10-yard line.</p>
+    <div class="ctrl"><div class="seg" id="pl-v"></div><label class="srch">Search <input type="search" id="pl-q" list="pl-names" placeholder="Player name" autocomplete="off" spellcheck="false"><datalist id="pl-names"></datalist></label><label>Position <select id="pl-p"></select></label><label>Owner <select id="pl-o"></select></label><label>Min games <select id="pl-g"></select></label><label><input type="checkbox" id="pl-c"> Current rosters only</label></div>
+    <div class="scroll sticky"><table id="pl-t"></table></div>
+    <p class="note" id="pl-n"></p>
+  </section>
+
+  <section id="points">
+    <h2 id="wk-h">Points by week</h2>
+    <div class="ctrl"><div class="seg" id="wk-v"></div><div class="seg" id="wk-k"></div><label>Manager <select id="wk-m"></select></label></div>
+    <div class="fig" id="wk-f"><svg></svg><div class="tip"></div></div>
+    <div class="legend" id="wk-lg"></div>
+    <p class="note">Solid lines are points for, dashed lines points against. Tap a name to hide or show it.<span id="wk-live"></span></p>
+  </section>
+
+  <section id="positions">
+    <h2 id="ps-h">Points by position</h2>
+    <div class="ctrl"><label>Manager <select id="ps-m"></select></label><div class="seg" id="ps-mode"></div></div>
+    <div class="two">
+      <div><h3 style="margin-top:4px">Share of starters' points</h3><div class="fig" id="pie" style="min-height:300px"><svg></svg></div></div>
+      <div><h3 style="margin-top:4px">By position</h3><div class="bars" id="pie-l"></div></div>
+    </div>
+    <h3>Share by week</h3>
+    <div class="fig" id="pw-f"><svg></svg><div class="tip"></div></div>
+    <div class="legend" id="pw-lg"></div>
+    <p class="note">Starters only; FLEX players count under their own position. From ESPN rosters.</p>
+    <h3 id="sn-h">Snap counts</h3>
+    <p class="lede">Offensive snaps played by each team's fantasy starters at QB, RB, WR and TE. Uses the manager and season filters above.</p>
+    <div class="ctrl"><div class="seg" id="sn-k"></div></div>
+    <div class="two">
+      <div><div class="fig" id="sn-f"><svg></svg><div class="tip"></div></div><div class="legend" id="sn-lg"></div></div>
+      <div><h3 style="margin-top:4px" id="sn-th">Total snaps</h3><div class="bars" id="sn-l"></div></div>
+    </div>
+    <p class="note" id="sn-n">Snap counts: nflverse (Pro Football Reference). A starter who didn't play counts as 0.</p>
+    <h3 id="rz-h">Red zone opportunities</h3>
+    <p class="lede">Exact plays run from inside the opponent's 10- or 20-yard line. <b>Opps</b> = carries + targets + pass attempts; <b>RZ10 TD%</b> / <b>RZ20 TD%</b> = rushing, receiving and passing TDs ÷ opps, the same measure as in Standings.</p>
+    <div class="ctrl"><div class="seg" id="rz-z"></div><label>Position <select id="rz-p"></select></label></div>
+    <h3 style="margin-top:8px">By manager <span class="fig-l" style="font-weight:400">· fantasy starters only, uses the manager and season filters above</span></h3>
+    <div class="scroll"><table id="rz-mt"></table></div>
+    <h3>By player <span class="fig-l" style="font-weight:400" id="rz-ps"></span></h3>
+    <div class="ctrl"><div class="seg" id="rz-v"></div><label>Owner <select id="rz-o"></select></label><label>Min opps <select id="rz-min"></select></label></div>
+    <div class="scroll sticky"><table id="rz-pt"></table></div>
+    <p class="note" id="rz-n">Red zone: nflverse play-by-play, regular season. Excludes two-point tries and sacks; penalties that wipe out a play don't count.</p>
+  </section>
+</main>
+<footer class="band" id="foot">Data: ESPN league 733858481 and the league's weekly scores.</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nrm=s=>String(s).toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z]/g,'');let IRS=new Set();
+const pn=n=>IRS.has(nrm(n))?`<span class="ir" title="On injured reserve">${esc(n)}</span>`:esc(n);
+const pns=s=>String(s??'').split(', ').map(pn).join(', ');
+const f2=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f1=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const sgn=v=>(v>0.004?'+':'')+f1(v);
+const MC=['#2f6fde','#ff7a1a','#18a874','#8e5bd8','#e0457b','#c9a400','#00a6c8','#7a8794'];
+const PC={QB:'#2f6fde',RB:'#ff7a1a',WR:'#18a874',TE:'#e0457b','D/ST':'#8e5bd8',K:'#7a8794'};
+const POS=['QB','RB','WR','TE','D/ST','K'];
+
+function boot(D){
+IRS=new Set((D.ir||[]).map(nrm));
+const S=D.settings, M=D.managers.map(x=>x.m), team=Object.fromEntries(D.managers.map(x=>[x.m,x.team]));
+const col=Object.fromEntries(M.map((m,i)=>[m,MC[i%8]]));
+/* ---- per-week results ---- */
+const G={};
+for(const g of D.games){(G[g.w]??={})[g.m]=g;}
+const weeks=Object.keys(G).map(Number).filter(w=>Object.keys(G[w]).length===8).sort((a,b)=>a-b);
+const lastW=weeks.length?weeks[weeks.length-1]:0;
+for(const w of weeks){const byMu={};for(const m in G[w])(byMu[G[w][m].mu]??=[]).push(m);
+  for(const mu in byMu){const [a,b]=byMu[mu];if(!b)continue;const A=G[w][a],B=G[w][b];A.opp=b;B.opp=a;A.pa=B.pts;B.pa=A.pts;A.res=A.pts>B.pts?'W':A.pts<B.pts?'L':'T';B.res=B.pts>A.pts?'W':B.pts<A.pts?'L':'T';}}
+/* in-progress week: counts toward points and stat totals only */
+const LW=D.live&&(D.liveGames||[]).length?+D.live.week:null,LG={};
+for(const g of (D.liveGames||[]))LG[g.m]={...g};
+{const byMu={};for(const m in LG)(byMu[LG[m].mu]??=[]).push(m);for(const mu in byMu){const [a,b]=byMu[mu];if(b){LG[a].pa=LG[b].pts;LG[b].pa=LG[a].pts;}}}
+const liveNote=mode=>LW&&inMode(LW,mode)?`Includes Week ${LW} in progress (scores as of ${D.live.pulled?new Date(D.live.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}):'the last update'}) in PF, PA and stat totals. W–L–T, Avg PF/PA, Bench, Util, Volatility, Waiver, Trade in and Trade gain count completed weeks only. RZ10 and RZ20 TD% update weekly, once play-by-play for the week is published${D.rz?.through?` (now through Week ${D.rz.through})`:''}.`:'';
+const OPT={},ACQ={},PS={};
+for(const [w,m,v] of D.optimal)(OPT[w]??={})[m]=v;
+for(const [w,m,d,wv,t,g] of D.acq)(ACQ[w]??={})[m]={d,wv,t,g};
+for(const [w,m,p,v] of D.pos)((PS[w]??={})[m]??={})[p]=v;
+const inMode=(w,mode)=>mode==='reg'?w<=S.regWeeks:mode==='po'?w>S.regWeeks:true;
+const COLS=[['W','W',0],['L','L',0],['T','T',0],['pf','PF',2],['pa','PA',2],['apf','Avg PF',2],['apa','Avg PA',2],['td','TD',0],['rz10','RZ10 TD%',-1],['rz20','RZ20 TD%',-1],['int','INT',0],['fum','FUM',0],['rec','REC',0],['dst','D/ST',0],['k','K',0],['fgm','FGM',0],['fga','FGA',0],['xpm','XPM',0],['passyds','Pass yds',0],['rushyds','Rush yds',0],['recyds','Rec yds',0],['sacks','Sacks',0],['defint','Def INT',0],['bench','Bench',2],['util','Util',-1],['vol','Volatility',-1],['wv','Waiver',2],['tin','Trade in',2],['tg','Trade gain',9]];
+const DESC={rz10:'Red-zone TD rate inside the 10: touchdowns \u00f7 opportunities (carries + targets + pass attempts) on plays from inside the opponent\u2019s 10, summed over each week\u2019s fantasy starters. From nflverse play-by-play; only weeks with published data count.',rz20:'Same as RZ10 TD%, for plays from inside the opponent\u2019s 20.',
+W:'Games won (completed weeks only).',L:'Games lost (completed weeks only).',T:'Games tied (completed weeks only).',
+pf:'Points for: total fantasy points scored by your starting lineup.',
+pa:'Points against: total fantasy points your opponents scored against you.',
+apf:'Average points for per completed game.',apa:'Average points against per completed game.',
+td:'Touchdowns by your starters: passing + rushing + receiving.',
+int:'Interceptions thrown by your starting quarterback.',fum:'Fumbles lost by your starters.',rec:'Receptions by your starters.',
+dst:'Fantasy points from your starting defense/special teams.',k:'Fantasy points from your starting kicker.',
+fgm:'Field goals made by your starting kicker.',fga:'Field goals attempted by your starting kicker.',xpm:'Extra points made by your starting kicker.',
+passyds:'Passing yards by your starters.',rushyds:'Rushing yards by your starters.',recyds:'Receiving yards by your starters.',
+sacks:'Sacks by your starting defense/special teams.',defint:'Interceptions made by your starting defense/special teams.',
+bench:'Points left on the bench: each week, the best lineup you could have set from your roster minus what your starters actually scored. Lower is better.',
+util:'Utilization: PF \u00f7 (PF + bench points). The share of your best possible points that you actually started; 100% means a perfect lineup every week.',
+vol:'Volatility: the standard deviation of your weekly scores divided by your average score. Lower means steadier from week to week; higher means more boom-or-bust.',
+wv:'Waiver: points scored by starters you picked up during the season from waivers or free agency (not drafted, not traded for).',
+tin:'Trade in: points scored by starters you got in trades, counted from the week of the trade onward.',
+tg:'Trade gain: net points your trades added. Each week it compares your starters\u2019 actual points with what your lineup would have scored without the trade (players you received removed, players you gave up back, each open slot filled by your best eligible player). Positive means your trades helped.'};
+const RZW={};for(const r of (D.rz?.weekly||[])){const a=(RZW[r[0]]??={})[r[1]]??=Array(10).fill(0);for(let i=0;i<10;i++)a[i]+=r[3+i];}
+function table(mode,live){
+  return M.map(m=>{const r={m,team:team[m],W:0,L:0,T:0,pf:0,pa:0,td:0,int:0,fum:0,rec:0,dst:0,k:0,fgm:0,fga:0,xpm:0,passyds:0,rushyds:0,recyds:0,sacks:0,defint:0,bench:0,benchPf:0,wv:0,tin:0,tg:0,gp:0,lv:0,sc:[],o10:0,t10:0,o20:0,t20:0};
+    for(const w of weeks){if(!inMode(w,mode))continue;const g=G[w][m];if(!g)continue;
+      if(g.res){r[g.res]++;r.gp++;r.pa+=g.pa;r.sc.push(g.pts);}
+      r.pf+=g.pts;r.td+=g.ptd+g.rutd+g.rectd;for(const k of ['int','fum','rec','dst','k','fgm','fga','xpm','passyds','rushyds','recyds','sacks','defint'])r[k]+=g[k]||0;
+      if(OPT[w]?.[m]!=null){r.bench+=OPT[w][m]-g.pts;r.benchPf+=g.pts;}
+      const a=ACQ[w]?.[m];if(a){r.wv+=a.wv;r.tin+=a.t;r.tg+=a.g;}
+      const z=RZW[w]?.[m];if(z){r.o10+=z[0]+z[1]+z[6];r.t10+=z[2]+z[7];r.o20+=z[3]+z[4]+z[8];r.t20+=z[5]+z[9];}}
+    if(live&&LW&&inMode(LW,mode)&&LG[m]){const g=LG[m];r.lv=1;r.lpf=g.pts;r.lpa=g.pa||0;r.pf+=g.pts;r.pa+=g.pa||0;r.td+=g.ptd+g.rutd+g.rectd;for(const k of ['int','fum','rec','dst','k','fgm','fga','xpm','passyds','rushyds','recyds','sacks','defint'])r[k]+=g[k]||0;}
+    r.apf=r.gp?(r.pf-(r.lpf||0))/r.gp:0;r.apa=r.gp?(r.pa-(r.lpa||0))/r.gp:0;r.util=r.benchPf?r.benchPf/(r.benchPf+r.bench):0;r.rz10=r.o10?r.t10/r.o10:0;r.rz20=r.o20?r.t20/r.o20:0;const n=r.sc.length,av=n?r.sc.reduce((a,b)=>a+b,0)/n:0;r.vol=n>1&&av?Math.sqrt(r.sc.reduce((a,b)=>a+(b-av)**2,0)/(n-1))/av:0;return r;});
+}
+const rank=rows=>rows.slice().sort((a,b)=>b.W+b.T/2-(a.W+a.T/2)||b.pf-a.pf);
+/* ---- header ---- */
+const reg=rank(table('reg'));
+const tot=reg.reduce((s,r)=>s+r.W+r.L+r.T,0)/2;
+const left=S.regWeeks-Math.min(lastW,S.regWeeks);
+const lead=reg[0];
+const clinched=seedInfo().filter(x=>x.status==='ok').length;
+$('#finding').textContent=`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
+const topPf=reg.slice().sort((a,b)=>b.pf-a.pf)[0];
+const hi=D.games.reduce((a,g)=>g.pts>a.pts?g:a,{pts:0});
+const ap=allPlay();const lucky=M.slice().sort((a,b)=>ap[b].luck-ap[a].luck)[0];
+$('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`Wk ${lastW}`,`Latest week entered`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
+if(D.live){const L=D.live;$('#livebar').hidden=false;$('#livebar').innerHTML=`<div class="lh"><a href="#live" style="color:inherit">Week ${esc(L.week)} in progress</a>${L.pulled?` · scores as of ${esc(new Date(L.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</div><div class="lg">${L.games.map(([a,pa,b,pb])=>`<div class="mu"><div><span>${esc(a)}</span><b>${f2(pa)}</b></div><div><span>${esc(b)}</span><b>${f2(pb)}</b></div></div>`).join('')}</div>`;}
+$('#foot').textContent=`Data: ESPN league "${D.league}" and weekly scores through Week ${lastW}. Bench, positions and trades come from ESPN rosters through Week ${D.throughWeek}. Updated ${D.updated}.`;
+
+/* ---- segmented controls ---- */
+function seg(el,opts,val,cb){el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);};}
+const MODES=[['all','Overall'],['reg','Regular season'],['po','Playoffs']];
+function opts(el,list,val){el.innerHTML=list.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('');}
+const mgrOpts=[['All','All managers'],...M.map(m=>[m,m])];
+
+/* ---- standings ---- */
+let stMode='all',stSort='rank';
+function fmt(k,v,d){if(d===-1)return (v*100).toFixed(1)+'%';if(d===9)return `<span class="${v>0.004?'pos':v<-0.004?'neg':''}">${sgn(v)}</span>`;return d?f2(v):Math.round(v).toLocaleString('en-US');}
+function drawStandings(){let rows=table(stMode,true);$('#st-live').textContent=liveNote(stMode);$('#st-live').hidden=!liveNote(stMode);rows=stSort==='rank'?rank(rows):rows.slice().sort((a,b)=>b[stSort]-a[stSort]);
+  $('#st-h').textContent=stMode==='po'&&!weeks.some(w=>w>S.regWeeks)?'Standings: playoffs haven’t started':'Standings';
+  $('#st-t').innerHTML=`<thead><tr><th class="l">Team</th><th class="l">Manager</th>${COLS.map(([k,l],i)=>`<th class="tip-h${i>COLS.length-6?' tr':''}"><button data-k="${k}" ${stSort===k?'data-on':''} aria-describedby="tt-${k}">${l}</button><span class="tt" role="tooltip" id="tt-${k}">${esc(DESC[k]||'')}</span></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td class="l"><b>${esc(r.team)}</b></td><td class="l">${esc(r.m)}</td>${COLS.map(([k,,d])=>`<td>${fmt(k,r[k],d)}</td>`).join('')}</tr>`).join('')}</tbody>`;}
+$('#st-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;stSort=stSort===b.dataset.k?'rank':b.dataset.k;drawStandings();};
+seg($('#st-mode'),MODES,stMode,v=>{stMode=v;drawStandings();});
+
+/* ---- playoffs ---- */
+const PUNISH=m=>`<div class="punish"><div class="k">8th place · Beer mile</div><div class="ic"><svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true"><path d="M33 20h5a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-5" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M5 16h28l-3 38a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#f2b632" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="34" r="1.6" fill="#fff8"/><circle cx="22" cy="42" r="1.4" fill="#fff8"/><circle cx="25" cy="29" r="1.2" fill="#fff8"/><path d="M3 16c0-5 4-8 8-7 2-5 9-6 12-2 3-3 10-2 11 4 3 1 4 3 3 5z" fill="#fffdf5" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg><svg width="80" height="50" viewBox="0 0 80 50" aria-hidden="true"><rect x="3" y="3" width="74" height="44" rx="22" fill="#c8553d" stroke="var(--ink)" stroke-width="3"/><rect x="17" y="15" width="46" height="20" rx="10" fill="#4caf6a" stroke="var(--ink)" stroke-width="2"/><rect x="10" y="9" width="60" height="32" rx="16" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="40" y1="3" x2="40" y2="15" stroke="#fff" stroke-width="2.5"/></svg></div><div class="fig-l">Loser of the last place game</div><div class="n">${esc(m||'TBD')}</div></div>`;
+function seedInfo(){const rows=rank(table('reg'));
+  return rows.map((r,i)=>{const gl=S.regWeeks-r.gp,max=r.W+gl;const others=rows.filter(x=>x!==r);
+    const canPass=others.filter(x=>x.W+(S.regWeeks-x.gp)>=r.W).length;const ahead=others.filter(x=>x.W>max).length;
+    return {...r,seed:i+1,gl,status:canPass<4?'ok':ahead>=4?'out':i<4?'in':'alive'};});}
+function drawPlayoffs(){const si=seedInfo();const fourth=si[3];
+  $('#po-t').innerHTML=`<thead><tr><th>Seed</th><th class="l">Team</th><th class="l">Manager</th><th>W</th><th>L</th><th>PF</th><th>Games back</th><th>Left</th><th class="l">Status</th></tr></thead><tbody>${si.map(r=>`<tr class="${r.seed<=4?'in':''}"><td>${r.seed}</td><td class="l"><b>${esc(r.team)}</b></td><td class="l">${esc(r.m)}</td><td>${r.W}</td><td>${r.L}</td><td>${f2(r.pf)}</td><td>${r.seed<=4?'–':Math.max(0,fourth.W-r.W)}</td><td>${r.gl}</td><td class="l">${{ok:'<span class="tag ok">Clinched playoffs</span>',out:'<span class="tag out">Eliminated</span>',in:'<span class="tag">In, not clinched</span>',alive:'<span class="tag">Out, still alive</span>'}[r.status]}</td></tr>`).join('')}</tbody>`;
+  const done=lastW>=S.regWeeks;$('#br-h').textContent=done?'Brackets':'Projected brackets (if the season ended today)';
+  const seedM=si.map(r=>r.m);
+  const sc=(m,[a,b])=>{let s=0,n=0;for(let w=a;w<=b;w++){if(G[w]?.[m]&&weeks.includes(w)){s+=G[w][m].pts;n++;}}return n?s:null;};
+  const complete=([a,b])=>{for(let w=a;w<=b;w++)if(!weeks.includes(w))return false;return true;};
+  const play=(a,b,rd)=>{const sa=a?sc(a,rd):null,sb=b?sc(b,rd):null;let win=null,lose=null;if(a&&b&&complete(rd)){win=sa>=sb?a:b;lose=win===a?b:a;}return {a,b,sa,sb,win,lose};};
+  const wk=r=>r[0]===r[1]?`Wk ${r[0]}`:`Wks ${r[0]}–${r[1]}`;
+  const box=(t,g,sa,sb,last)=>`<div class="game"><div class="h">${esc(t)}</div>${[[g.a,g.sa,sa],[g.b,g.sb,sb]].map(([m,s,sd])=>`<div class="p ${g.win&&g.win===m?'w':''}${last&&g.lose&&g.lose===m?' l8':''}"><span>${sd?`<span class="sd">#${sd}</span>`:''}${esc(m||'TBD')}</span><span class="s">${s==null?'':f2(s)}</span></div>`).join('')}</div>`;
+  const one=(name,s,t1,t2,r1,r2,cons)=>{const g1=play(seedM[s[0]-1],seedM[s[3]-1],S.semis),g2=play(seedM[s[1]-1],seedM[s[2]-1],S.semis);
+    const f=play(g1.win,g2.win,S.finals),p=play(g1.lose,g2.lose,S.finals);
+    return `<h3>${name}</h3><div class="bracket"><div class="col">${box(`Semifinal · ${wk(S.semis)}`,g1,s[0],s[3])}${box(`Semifinal · ${wk(S.semis)}`,g2,s[1],s[2])}</div><div class="col">${box(`${t1} · ${wk(S.finals)}`,f)}${box(`${t2} · ${wk(S.finals)}`,p,0,0,cons)}</div><div class="col col3">${cons?PUNISH(p.lose):`<div class="champ"><div class="fig-l">${r1}</div><div class="n">${esc(f.win||'TBD')}</div></div><div class="place"><div class="fig-l">${r2}</div><b>${esc(p.win||'TBD')}</b></div>`}</div></div>`;};
+  $('#br').innerHTML=one('Main bracket',[1,2,3,4],'Championship','3rd place game','Champion','3rd place')+one('Consolation bracket',[5,6,7,8],'5th place game','Last place game','5th place','7th place',1)+`<p class="note">Seeds lock after Week ${S.regWeeks}. Semifinals ${wk(S.semis)}, finals ${wk(S.finals)} (scores added). A tie goes to the higher seed.</p>`;}
+
+/* ---- insights ---- */
+function allPlay(){const o={};for(const m of M)o[m]={w:0,l:0,t:0,gp:0,W:0,L:0,T:0,sc:[]};
+  for(const w of weeks){if(w>S.regWeeks)continue;const sc=M.map(m=>G[w][m].pts);
+    for(const m of M){const p=G[w][m].pts;const x=o[m];x.w+=sc.filter(v=>v<p).length;x.l+=sc.filter(v=>v>p).length;x.t+=sc.filter(v=>v===p).length-1;x.sc.push(p);x[G[w][m].res]++;x.gp++;}}
+  for(const m of M){const x=o[m];x.pct=(x.w+x.t/2)/Math.max(1,x.w+x.l+x.t);x.exp=x.pct*x.gp;x.luck=x.W+x.T/2-x.exp;const n=x.sc.length;x.avg=n?x.sc.reduce((a,b)=>a+b,0)/n:0;x.sd=n>1?Math.sqrt(x.sc.reduce((a,b)=>a+(b-x.avg)**2,0)/(n-1)):0;x.vol=x.avg?x.sd/x.avg:0;x.lo=n?Math.min(...x.sc):0;x.hi=n?Math.max(...x.sc):0;}
+  return o;}
+function drawInsights(){const ap=allPlay();const max=Math.max(...M.map(m=>Math.abs(ap[m].luck)),1);
+  $('#luck').innerHTML=M.slice().sort((a,b)=>ap[b].luck-ap[a].luck).map(m=>{const v=ap[m].luck,w=Math.abs(v)/max*50;return `<div class="r"><span>${esc(m)}</span><div class="t"><span style="left:${v>=0?50:50-w}%;width:${w}%;background:${v>=0?'var(--good)':'var(--bad)'}"></span><span style="left:50%;width:1px;background:var(--mute)"></span></div><span class="v ${v>0.04?'pos':v<-0.04?'neg':''}">${sgn(v)}</span></div>`;}).join('');
+  const vm=Math.max(...M.map(m=>ap[m].vol),0.01);
+  $('#vol').innerHTML=M.slice().sort((a,b)=>ap[a].vol-ap[b].vol).map(m=>`<div class="r"><span>${esc(m)}</span><div class="t"><span style="left:0;width:${ap[m].vol/vm*100}%;background:${col[m]}"></span></div><span class="v">${(ap[m].vol*100).toFixed(1)}%</span></div>`).join('');
+  $('#in-t').innerHTML=`<thead><tr><th class="l">Manager</th><th>Record</th><th>All-play</th><th>All-play %</th><th>Expected W</th><th>Luck</th><th>Avg</th><th>Std dev</th><th>Low</th><th>High</th><th>Volatility</th></tr></thead><tbody>${M.map(m=>{const x=ap[m];return `<tr><td class="l"><b>${esc(m)}</b></td><td>${x.W}–${x.L}</td><td>${x.w+x.t/2}–${x.l+x.t/2}</td><td>${(x.pct*100).toFixed(1)}%</td><td>${f1(x.exp)}</td><td class="${x.luck>0.04?'pos':x.luck<-0.04?'neg':''}">${sgn(x.luck)}</td><td>${f2(x.avg)}</td><td>${f2(x.sd)}</td><td>${f2(x.lo)}</td><td>${f2(x.hi)}</td><td>${(x.vol*100).toFixed(1)}%</td></tr>`;}).join('')}</tbody>`;}
+
+/* ---- schedule swap ---- */
+function swapRec(a,b){let W=0,L=0,T=0;const rows=[];for(const w of weeks){if(w>S.regWeeks)continue;const sa=G[w][a].pts;let opp=G[w][b].opp;if(a!==b&&opp===a)opp=b;if(a===b)opp=G[w][a].opp;const so=G[w][opp].pts;const r=sa>so?'W':sa<so?'L':'T';if(r==='W')W++;else if(r==='L')L++;else T++;rows.push([w,opp,sa,so,r]);}return {W,L,T,rows};}
+function drawSwap(){const recs={};let mx=0,mn=99;for(const a of M)for(const b of M){const r=swapRec(a,b);recs[a+'|'+b]=r;mx=Math.max(mx,r.W);mn=Math.min(mn,r.W);}
+  const shade=v=>{const t=(v-mn)/Math.max(1,mx-mn);return `color-mix(in srgb,${t>=.5?'var(--good)':'var(--bad)'} ${Math.round(Math.abs(t-.5)*2*30)}%,transparent)`;};
+  $('#sw-t').innerHTML=`<thead><tr><th class="l">Scores ↓ · schedule →</th>${M.map(m=>`<th>${esc(m)}</th>`).join('')}<th class="l">Best</th><th class="l">Worst</th></tr></thead><tbody>${M.map(a=>{const row=M.map(b=>recs[a+'|'+b]);const best=M[row.reduce((bi,r,i)=>r.W>row[bi].W?i:bi,0)],worst=M[row.reduce((bi,r,i)=>r.W<row[bi].W?i:bi,0)];const rb=recs[a+'|'+best],rw=recs[a+'|'+worst];return `<tr><td class="l"><b>${esc(a)}</b></td>${M.map(b=>{const r=recs[a+'|'+b];return `<td class="${a===b?'me':''}" style="background:${shade(r.W)}">${r.W}–${r.L}${r.T?'–'+r.T:''}</td>`;}).join('')}<td class="l">${rb.W}–${rb.L} (${esc(best)})</td><td class="l">${rw.W}–${rw.L} (${esc(worst)})</td></tr>`;}).join('')}</tbody>`;
+  drawSwapDetail();}
+function drawSwapDetail(){const a=$('#sw-a').value,b=$('#sw-b').value,r=swapRec(a,b);
+  $('#sw-rec').textContent=`Record: ${r.W}–${r.L}${r.T?'–'+r.T:''}`;
+  $('#sw-d').innerHTML=`<thead><tr><th>Week</th><th class="l">Opponent</th><th>${esc(a)}</th><th>Opponent</th><th class="l">Result</th></tr></thead><tbody>${r.rows.map(([w,o,sa,so,res])=>`<tr><td>${w}</td><td class="l">${esc(o)}</td><td>${f2(sa)}</td><td>${f2(so)}</td><td class="l ${res==='W'?'pos':res==='L'?'neg':''}">${res}</td></tr>`).join('')}</tbody>`;}
+opts($('#sw-a'),M.map(m=>[m,m]),M[0]);opts($('#sw-b'),M.map(m=>[m,m]),M[M.length-1]);
+$('#sw-a').onchange=$('#sw-b').onchange=drawSwapDetail;
+
+/* ---- trades & pickups ---- */
+function tradeAvgTable(n){const it=(D.tradeItems||[]).filter(x=>x[0]===n);if(!it.length||it[0].length<10)return '';
+  const c=(v,s)=>s?`${f1(v)} <span class="fig-l">(${s} start${s===1?'':'s'})</span>`:'<span class="fig-l">0.0 (no starts)</span>';
+  return `<div class="scroll"><table class="tavg"><thead><tr><th class="l">Player</th><th class="l">From → to</th><th>Avg with old team</th><th>Avg with new team</th></tr></thead><tbody>${it.map(x=>`<tr><td class="l"><b>${pn(x[1])}</b></td><td class="l">${esc(x[2])} → ${esc(x[3])}</td><td>${c(x[6],x[7])}</td><td>${c(x[8],x[9])}</td></tr>`).join('')}</tbody></table></div>`;}
+function drawTrades(){const rows=M.map(m=>{let d=0,wv=0,t=0,g=0;for(const w in ACQ){const a=ACQ[w][m];if(a){d+=a.d;wv+=a.wv;t+=a.t;g+=a.g;}}return {m,d,wv,t,g,s:d+wv+t};});
+  $('#src-t').innerHTML=`<thead><tr><th class="l">Manager</th><th class="l" style="min-width:180px">Split</th><th>Drafted</th><th>Waiver/FA</th><th>Trade</th><th>Trade net gain</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l"><b>${esc(r.m)}</b></td><td class="l"><div class="stackbar" title="Drafted / waiver / trade"><span style="width:${r.d/r.s*100}%;background:var(--sky)"></span><span style="width:${r.wv/r.s*100}%;background:var(--acc)"></span><span style="width:${r.t/r.s*100}%;background:#8e5bd8"></span></div></td><td>${f2(r.d)} <span class="fig-l">${(r.d/r.s*100).toFixed(0)}%</span></td><td>${f2(r.wv)} <span class="fig-l">${(r.wv/r.s*100).toFixed(0)}%</span></td><td>${f2(r.t)} <span class="fig-l">${(r.t/r.s*100).toFixed(0)}%</span></td><td class="${r.g>0.004?'pos':r.g<-0.004?'neg':''}">${sgn(r.g)}</td></tr>`).join('')}</tbody>`;
+  const byN={};for(const t of D.trades)(byN[t.n]??=[]).push(t);
+  $('#tr-list').innerHTML=Object.keys(byN).sort((a,b)=>b-a).map(n=>{const [x,y]=byN[n];const diff=x.gain-y.gain;const edge=Math.abs(diff)<0.005?'Even so far':`Edge: ${diff>0?x.m:y.m} by ${f1(Math.abs(diff))}`;
+    return `<div class="trade"><div class="meta">Trade ${n} · ${esc(x.date)} · counted from Week ${x.week} (${x.weeks} week${x.weeks===1?'':'s'} of results) · <b>${esc(edge)}</b></div><div class="sides">${[x,y].map(s=>`<div><div class="who">${esc(s.m)} <span class="g ${s.gain>0.004?'pos':s.gain<-0.004?'neg':''}">${sgn(s.gain)}</span></div><p><b>Got:</b> ${pns(s.got)}</p><p><b>Gave:</b> ${pns(s.gave)}</p><p class="fig-l">Starter points from players received: ${f2(s.rawIn)}</p></div>`).join('')}</div>${tradeAvgTable(+n)}</div>`;}).join('');
+  drawPickups();}
+function drawPickups(){const m=$('#pk-m').value;const list=D.pickups.filter(p=>m==='All'||p[0]===m).slice(0,m==='All'?30:100);
+  $('#pk-t').innerHTML=`<thead><tr><th class="l">Manager</th><th class="l">Player</th><th>Starts</th><th>Starter pts</th></tr></thead><tbody>${list.map(p=>`<tr><td class="l">${esc(p[0])}</td><td class="l"><b>${pn(p[1])}</b></td><td>${p[2]}</td><td>${f2(p[3])}</td></tr>`).join('')}</tbody>`;}
+opts($('#pk-m'),mgrOpts.map(([v,l])=>[v,v==='All'?'All managers (top 30)':l]),'All');$('#pk-m').onchange=drawPickups;
+
+/* ---- stat leaders ---- */
+let ldMode='all';
+opts($('#ld-s'),COLS.filter(c=>!['L','T'].includes(c[0])).map(([k,l])=>[k,l]),'pf');
+function drawLeaders(){const k=$('#ld-s').value,c=COLS.find(x=>x[0]===k);const rows=table(ldMode,true).sort((a,b)=>b[k]-a[k]);$('#ld-live').textContent=liveNote(ldMode);$('#ld-live').hidden=!liveNote(ldMode);
+  $('#ld-desc').textContent=DESC[k]||'';
+  $('#ld-h').textContent=`${c[1]} leaders${ldMode==='reg'?' · regular season':ldMode==='po'?' · playoffs':''}`;
+  const max=Math.max(...rows.map(r=>Math.abs(r[k])),0.0001);
+  $('#ld').innerHTML=rows.map(r=>`<div class="r"><span><b>${esc(r.m)}</b></span><div class="t"><span style="left:0;width:${Math.max(0,r[k])/max*100}%;background:${col[r.m]}"></span></div><span class="v">${c[2]===9?sgn(r[k]):fmt(k,r[k],c[2])}</span></div>`).join('');}
+$('#ld-s').onchange=drawLeaders;seg($('#ld-mode'),MODES,ldMode,v=>{ldMode=v;drawLeaders();});
+
+/* ---- line charts ---- */
+function lineChart(fig,lg,getSeries,yfmt,getXs){const svg=fig.querySelector('svg'),tip=fig.querySelector('.tip');let hidden=new Set();let series=[];
+  function draw(){series=getSeries();const vis=series.filter(s=>!hidden.has(s.key));const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+    const xw=getXs?getXs():weeks;const xs=xw.length?xw:[1];const m={l:52,r:14,t:12,b:34};const iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const vals=vis.flatMap(s=>xs.map(w=>s.v[w]).filter(v=>v!=null));let lo=Math.min(0,...vals),hi=Math.max(...vals,1);
+    const step=niceStep((hi-lo)/5);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+    const X=w=>m.l+(xs.length>1?(xs.indexOf(w))/(xs.length-1)*iw:iw/2),Y=v=>m.t+ih-(v-lo)/(hi-lo||1)*ih;
+    let h='';for(let v=lo;v<=hi+1e-9;v+=step)h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${yfmt(v)}</text>`;
+    const every=W<520?2:1;xs.forEach((w,i)=>{if(i%every===0)h+=`<text x="${X(w)}" y="${H-12}" text-anchor="middle">${w}</text>`;});
+    h+=`<text x="${W-m.r}" y="${H-1}" font-size="11" text-anchor="end">Week</text>`;
+    for(const s of vis){const pts=xs.filter(w=>s.v[w]!=null);if(!pts.length)continue;
+      h+=`<path d="${pts.map((w,i)=>(i?'L':'M')+X(w).toFixed(1)+' '+Y(s.v[w]).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="${s.dash?1.6:2.4}" ${s.dash?'stroke-dasharray="5 4" opacity=".8"':''}/>`;
+      const lw=pts[pts.length-1];h+=`<circle cx="${X(lw)}" cy="${Y(s.v[lw])}" r="${s.dash?3:4}" fill="${s.c}"/>`;}
+    h+=`<line class="hov" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" stroke-width="1" opacity="0"/>`;
+    svg.innerHTML=h;
+    svg.onmousemove=e=>{const rc=svg.getBoundingClientRect();const x=e.clientX-rc.left;let best=xs[0],bd=1e9;for(const w of xs){const d=Math.abs(X(w)-x);if(d<bd){bd=d;best=w;}}
+      const hv=svg.querySelector('.hov');hv.setAttribute('x1',X(best));hv.setAttribute('x2',X(best));hv.setAttribute('opacity','.5');
+      const rows=vis.filter(s=>s.v[best]!=null).sort((a,b)=>b.v[best]-a.v[best]);if(!rows.length){tip.style.display='none';return;}
+      tip.innerHTML=`<b>Week ${best}${best===LW&&getXs?' (in progress)':''}</b>`+rows.slice(0,10).map(s=>`<div><span><span class="sw" style="background:${s.c}"></span> ${esc(s.name)}</span><span>${yfmt(s.v[best],true)}</span></div>`).join('');
+      tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,X(best)+12),W-tw)+'px';tip.style.top='8px';};
+    svg.onmouseleave=()=>{tip.style.display='none';const hv=svg.querySelector('.hov');if(hv)hv.setAttribute('opacity','0');};
+    const groups=[];for(const s of series){if(!groups.find(g=>g.key===s.key))groups.push(s);}
+    lg.innerHTML=groups.map(s=>`<button type="button" data-k="${esc(s.key)}" aria-pressed="${!hidden.has(s.key)}"><span class="sw" style="background:${s.c}"></span>${esc(s.label||s.name)}</button>`).join('');}
+  lg.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;hidden.has(k)?hidden.delete(k):hidden.add(k);draw();};
+  const ro=new ResizeObserver(draw);ro.observe(svg);return {draw,reset(){hidden=new Set();draw();}};}
+function niceStep(x){const p=10**Math.floor(Math.log10(Math.max(x,1e-9)));return p*[1,2,2.5,5,10].find(k=>k*p>=x);}
+function pointSeries(kind,mgr,cum){const out=[];for(const m of M){if(mgr!=='All'&&m!==mgr)continue;
+  for(const [k,dash] of [['pts',false],['pa',true]]){if(kind==='pf'&&k==='pa'||kind==='pa'&&k==='pts')continue;const v={};let run=0;
+    for(const w of ptWeeks()){const g=w===LW?LG[m]:G[w][m];if(g&&g[k]!=null){run+=g[k];v[w]=cum?run:g[k];}}
+    out.push({key:m,name:`${m} ${k==='pts'?'PF':'PA'}`,label:m,c:col[m],dash,v});}}return out;}
+function ptWeeks(){return LW&&!weeks.includes(LW)?[...weeks,LW].sort((a,b)=>a-b):weeks;}
+const KINDS=[['both','PF & PA'],['pf','PF'],['pa','PA']];
+const st={wk:'both',view:'wk'};
+opts($('#wk-m'),mgrOpts,'All');
+st.wkChart=lineChart($('#wk-f'),$('#wk-lg'),()=>pointSeries(st.wk,$('#wk-m').value,st.view==='cum'),(v,t)=>t?f2(v):Math.round(v).toLocaleString('en-US'),ptWeeks);
+seg($('#wk-k'),KINDS,'both',v=>{st.wk=v;st.wkChart.draw();});
+seg($('#wk-v'),[['wk','Per week'],['cum','Cumulative']],'wk',v=>{st.view=v;$('#wk-h').textContent=v==='cum'?'Cumulative points':'Points by week';st.wkChart.draw();});
+$('#wk-m').onchange=()=>st.wkChart.reset();
+
+/* ---- positions ---- */
+let psMode='all';opts($('#ps-m'),mgrOpts,'All');
+function posTotals(mgr,mode){const t=Object.fromEntries(POS.map(p=>[p,0]));for(const w in PS){if(!inMode(+w,mode))continue;for(const m in PS[w]){if(mgr!=='All'&&m!==mgr)continue;for(const p in PS[w][m])if(p in t)t[p]+=PS[w][m][p];}}return t;}
+function drawPie(){const mgr=$('#ps-m').value,t=posTotals(mgr,psMode),sum=POS.reduce((a,p)=>a+t[p],0);
+  $('#ps-h').textContent=`Points by position · ${mgr==='All'?'whole league':mgr}`;
+  const svg=$('#pie svg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const r=Math.min(W,H)/2-8,cx=W/2,cy=H/2;let a0=-Math.PI/2,h='';
+  if(sum<=0){svg.innerHTML=`<text x="${cx}" y="${cy}" text-anchor="middle">No roster data for this view yet</text>`;$('#pie-l').innerHTML='';return;}
+  for(const p of POS){const v=Math.max(0,t[p]);if(!v)continue;const a1=a0+v/sum*2*Math.PI;const big=a1-a0>Math.PI?1:0;
+    h+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a0)},${cy+r*Math.sin(a0)} A${r},${r} 0 ${big} 1 ${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} Z" fill="${PC[p]}" stroke="var(--bg)" stroke-width="2"><title>${p} ${(v/sum*100).toFixed(1)}% (${f1(v)})</title></path>`;
+    const am=(a0+a1)/2;if(v/sum>.06)h+=`<text x="${cx+r*.62*Math.cos(am)}" y="${cy+r*.62*Math.sin(am)+4}" text-anchor="middle" style="fill:#fff;font-weight:600">${p}</text>`;a0=a1;}
+  svg.innerHTML=h;const mx=Math.max(...POS.map(p=>t[p]));
+  $('#pie-l').innerHTML=POS.slice().sort((a,b)=>t[b]-t[a]).map(p=>`<div class="r"><span><span class="sw" style="background:${PC[p]}"></span> <b>${p}</b></span><div class="t"><span style="left:0;width:${Math.max(0,t[p])/mx*100}%;background:${PC[p]}"></span></div><span class="v">${(t[p]/sum*100).toFixed(1)}% <span class="fig-l">(${f1(t[p])})</span></span></div>`).join('');}
+const pieRO=new ResizeObserver(drawPie);pieRO.observe($('#pie svg'));
+const pw=lineChart($('#pw-f'),$('#pw-lg'),()=>{const mgr=$('#ps-m').value;return POS.map(p=>{const v={};for(const w of weeks){if(!PS[w]||!inMode(w,psMode))continue;let tot=0,x=0;for(const m in PS[w]){if(mgr!=='All'&&m!==mgr)continue;for(const q in PS[w][m]){tot+=PS[w][m][q];if(q===p)x+=PS[w][m][q];}}if(tot)v[w]=x/tot*100;}return {key:p,name:p,c:PC[p],v};});},(v,t)=>t?v.toFixed(1)+'%':Math.round(v)+'%');
+const SN={};for(const [w,m,p,v] of (D.snaps||[]))((SN[w]??={})[m]??={})[p]=v;
+const SP=['QB','RB','WR','TE'];let snK='wk';
+function snapByWeek(){const mgr=$('#ps-m').value;const out={};for(const w of weeks){if(!SN[w]||!inMode(w,psMode))continue;const t={QB:0,RB:0,WR:0,TE:0};for(const m in SN[w]){if(mgr!=='All'&&m!==mgr)continue;for(const p of SP)t[p]+=SN[w][m][p]||0;}out[w]=t;}return out;}
+const sn=lineChart($('#sn-f'),$('#sn-lg'),()=>{const bw=snapByWeek();return SP.map(p=>{const v={};let run=0;for(const w of weeks){if(!bw[w])continue;run+=bw[w][p];v[w]=snK==='cum'?run:bw[w][p];}return {key:p,name:p,c:PC[p],v};});},v=>Math.round(v).toLocaleString('en-US'));
+function drawSnapTotals(){const bw=snapByWeek(),n=Object.keys(bw).length;const t={QB:0,RB:0,WR:0,TE:0};for(const w in bw)for(const p of SP)t[p]+=bw[w][p];const mx=Math.max(...SP.map(p=>t[p]),1);const mgr=$('#ps-m').value;
+  $('#sn-h').textContent=`Snap counts · ${mgr==='All'?'whole league':mgr}`;$('#sn-th').textContent=`Total snaps${n?` · ${n} week${n===1?'':'s'}`:''}`;
+  $('#sn-l').innerHTML=n?SP.map(p=>`<div class="r"><span><span class="sw" style="background:${PC[p]}"></span> <b>${p}</b></span><div class="t"><span style="left:0;width:${t[p]/mx*100}%;background:${PC[p]}"></span></div><span class="v">${t[p].toLocaleString('en-US')} <span class="fig-l">(${Math.round(t[p]/n).toLocaleString('en-US')}/wk)</span></span></div>`).join(''):'<p class="note">No snap data for this view yet.</p>';}
+seg($('#sn-k'),[['wk','Per week'],['cum','Cumulative']],snK,v=>{snK=v;sn.draw();});
+$('#ps-m').onchange=()=>{drawPie();pw.draw();sn.draw();drawSnapTotals();drawRZ();};seg($('#ps-mode'),MODES,psMode,v=>{psMode=v;drawPie();pw.draw();sn.draw();drawSnapTotals();drawRZ();});
+drawSnapTotals();
+
+/* ---- red zone ---- */
+const RZOWN={};for(const r of [...(D.stints?.rows||[])].sort((a,b)=>a[4]-b[4])){const a=RZOWN[r[0]]??=[];if(a[a.length-1]!==r[3])a.push(r[3]);}
+const RZ=D.rz;let rzV='season',rzZ='10',rzSortM='opp',rzSortP='opp';
+const RZC=[['c','Carries'],['t','Targets'],['pa','Pass att'],['opp','Opps'],['td','TDs'],['rate','TD rate']];
+const RZD={c:'Rushing attempts that started inside the line.',t:'Times targeted on a pass thrown from inside the line.',opp:'Carries + targets + pass attempts.',td:'Rushing, receiving and passing touchdowns on those plays.',rate:'TDs ÷ opps.',pa:'Pass attempts thrown from inside the line.'};
+function rzRow(v){const o=rzZ==='10'?0:3,q=rzZ==='10'?6:8;const c=v[o],t=v[o+1],td=v[o+2];const pa=v[q],T=td+v[q+1],n=c+t+pa;return {c,t,pa,opp:n,td:T,rate:n?T/n:-1};}
+const rzFmt=(k,v)=>k==='rate'?(v<0?'–':(v*100).toFixed(1)+'%'):v.toLocaleString('en-US');
+function rzHead(sortK,lead){return `<thead><tr>${lead}${RZC.map(([k,l])=>`<th class="tip-h"><button data-k="${k}" ${sortK===k?'data-on':''}>${k==='rate'?`RZ${rzZ} TD%`:l}</button><span class="tt" role="tooltip">${esc(RZD[k])}</span></th>`).join('')}</tr></thead>`;}
+function drawRZ(){if(!RZ){$('#rz-mt').innerHTML='';$('#rz-pt').innerHTML='';$('#rz-n').textContent='Red zone data isn\u2019t available yet.';return;}
+  const pos=$('#rz-p').value,mgr=$('#ps-m').value;
+  $('#rz-h').textContent=`Red zone opportunities · inside the ${rzZ} · through Week ${RZ.through}`;
+  const agg={};for(const r of RZ.weekly){const [w,m,p]=r;if(!inMode(w,psMode))continue;if(pos!=='All'&&p!==pos)continue;if(mgr!=='All'&&m!==mgr)continue;const a=agg[m]??=Array(10).fill(0);for(let i=0;i<10;i++)a[i]+=r[3+i];}
+  let mr=Object.entries(agg).map(([m,v])=>({m,...rzRow(v)}));mr.sort((a,b)=>b[rzSortM]-a[rzSortM]);
+  $('#rz-mt').innerHTML=mr.length?rzHead(rzSortM,'<th class="l">Manager</th>')+`<tbody>${mr.map(r=>`<tr><td class="l"><b>${esc(r.m)}</b></td>${RZC.map(([k])=>`<td>${rzFmt(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody>`:'<tbody><tr><td class="l">No games in this view yet.</td></tr></tbody>';
+  const own=$('#rz-o').value,min=+$('#rz-min').value;
+  const byStint=rzV==='stint'&&D.stints;
+  let pr=(byStint?D.stints.rows.filter(r=>r[16]).map(r=>({n:r[0],p:r[1],tm:r[2],o:r[3],w1:r[4],w2:r[5],cur:r[15],v:r[16]})):RZ.players.map(p=>{const os=(RZOWN[p[0]]||[]).slice();if(p[3]&&os[os.length-1]!==p[3])os.push(p[3]);return {n:p[0],p:p[1],tm:p[2],o:p[3],os,v:p.slice(4)};}))
+    .filter(p=>(pos==='All'||p.p===pos)&&(own==='All'||(own==='FA'?!p.o:(p.os?p.os.includes(own):p.o===own)))).map(p=>({...p,...rzRow(p.v)})).filter(r=>r.opp>=min);
+  pr.sort((a,b)=>b[rzSortP]-a[rzSortP]||b.opp-a.opp);const shown=pr.slice(0,60);
+  $('#rz-ps').textContent=`· ${byStint?'one row per ownership stint (weeks on one fantasy roster; free-agent weeks not counted)':'season totals, regular season; owners listed in order'} · ${pr.length>60?`top 60 of ${pr.length}`:pr.length+(byStint?' stints':' players')}`;
+  const wk=r=>r.w1===r.w2?`Wk ${r.w1}`:`Wks ${r.w1}–${r.w2}`;
+  $('#rz-pt').innerHTML=rzHead(rzSortP,'<th class="l">Player</th><th class="l">Pos</th><th class="l">NFL</th><th class="l">Owner</th>'+(byStint?'<th class="l">Weeks</th>':''))+`<tbody>${shown.map(r=>`<tr${r.o&&r.o===mgr?' class="in"':''}><td class="l"><b>${pn(r.n)}</b></td><td class="l">${r.p}</td><td class="l">${esc(r.tm)}</td><td class="l">${!byStint&&r.os?.length?r.os.map(esc).join(' → ')+(r.o?'':' → <span class="fig-l">FA</span>'):r.o?esc(r.o):'<span class="fig-l">FA</span>'}</td>${byStint?`<td class="l">${wk(r)}${r.cur?'':' <span class="fig-l">· gone</span>'}</td>`:''}${RZC.map(([k])=>`<td>${rzFmt(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody>`;}
+seg($('#rz-z'),[['10','Inside 10'],['20','Inside 20']],rzZ,v=>{rzZ=v;drawRZ();});
+seg($('#rz-v'),[['season','Whole season'],['stint','By manager stint']],rzV,v=>{rzV=v;drawRZ();});
+opts($('#rz-p'),[['All','All'],['RB','RB'],['WR','WR'],['TE','TE'],['QB','QB']],'All');
+opts($('#rz-o'),[['All','Everyone'],...M.map(m=>[m,m]),['FA','Free agents']],'All');
+opts($('#rz-min'),[['1','1+'],['5','5+'],['10','10+'],['20','20+']],'5');
+['#rz-p','#rz-o','#rz-min'].forEach(s=>$(s).onchange=drawRZ);
+$('#rz-mt').onclick=e=>{const b=e.target.closest('th button');if(!b)return;rzSortM=b.dataset.k;drawRZ();};
+$('#rz-pt').onclick=e=>{const b=e.target.closest('th button');if(!b)return;rzSortP=b.dataset.k;drawRZ();};
+drawRZ();
+
+/* ---- players ---- */
+const ST=D.stints;let plSort='avg',plView='stint';
+const PLC=[['g','G','Games played during the stint (any lineup slot).'],['avg','Avg pts','Fantasy points per game played during the stint, in this league\u2019s scoring.'],['pts','Total pts','Fantasy points scored during the stint, started or not.'],['o20','Opps inside 20','Carries + targets + pass attempts from inside the opponent\u2019s 20 during the stint.'],['o10','Opps inside 10','Carries + targets + pass attempts from inside the opponent\u2019s 10 during the stint.'],['rutd','Rush TDs','Rushing touchdowns during the stint.'],['rectd','Rec TDs','Receiving touchdowns during the stint.'],['ptd','Pass TDs','Passing touchdowns during the stint.']];
+function drawPlayers(){if(!ST){$('#pl-t').innerHTML='';$('#pl-n').textContent='Player data isn\u2019t available yet.';return;}
+  const pos=$('#pl-p').value,own=$('#pl-o').value,ming=+$('#pl-g').value,cur=$('#pl-c').checked,q=$('#pl-q').value.trim().toLowerCase();
+  let all=ST.rows.map(r=>({n:r[0],p:r[1],tm:r[2],o:r[3],os:[r[3]],w1:r[4],w2:r[5],g:r[6],st:r[7],avg:r[6]?r[9]/r[6]:0,pts:r[9],o20:r[10],o10:r[11],rutd:r[12],rectd:r[13],ptd:r[14],cur:r[15]}));
+  if(plView==='season'){const by={};for(const r of [...all].sort((a,b)=>a.w1-b.w1)){const a=by[r.n];if(!a){by[r.n]={...r,os:[r.o]};continue;}
+      a.os.push(r.o);a.w1=Math.min(a.w1,r.w1);a.w2=Math.max(a.w2,r.w2);a.g+=r.g;a.st+=r.st;a.pts+=r.pts;for(const k of ['o20','o10'])a[k]=a[k]==null?null:a[k]+r[k];for(const k of ['rutd','rectd','ptd'])a[k]+=r[k];if(r.w2>=a.w2){a.tm=r.tm;a.o=r.o;}a.cur=a.cur||r.cur;}
+    all=Object.values(by).map(a=>({...a,avg:a.g?a.pts/a.g:0}));}
+  all=all.filter(r=>(pos==='All'||r.p===pos)&&(own==='All'||r.os.includes(own))&&(!cur||r.cur));
+  all.sort((a,b)=>b.avg-a.avg);let k=0;for(const r of all)r.rk=r.g>=ming?++k:null;
+  let rows=q?all.filter(r=>r.n.toLowerCase().includes(q)):all.filter(r=>r.rk).slice(0,75);
+  if(plSort!=='avg')rows.sort((a,b)=>(b[plSort]??-1)-(a[plSort]??-1)||b.avg-a.avg);
+  const fv=(k,v)=>v==null?'<span class="fig-l">–</span>':k==='avg'||k==='pts'?f1(v):v.toLocaleString('en-US');
+  const wks=r=>r.w1===r.w2?`Wk ${r.w1}`:`Wks ${r.w1}–${r.w2}`;
+  $('#pl-t').innerHTML=`<thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">NFL</th><th class="l">Owner</th><th class="l">Weeks</th>${PLC.map(([k,l,d])=>`<th class="tip-h"><button data-k="${k}" ${plSort===k?'data-on':''}>${l}</button><span class="tt" role="tooltip">${esc(d)}</span></th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.rk??'<span class="fig-l">–</span>'}</td><td class="l"><b>${pn(r.n)}</b></td><td class="l">${esc(r.p)}</td><td class="l">${esc(r.tm)}</td><td class="l">${plView==='season'?r.os.map(esc).join(' → '):esc(r.o)}</td><td class="l">${wks(r)}${r.cur?'':' <span class="fig-l">· gone</span>'}</td>${PLC.map(([k])=>`<td>${fv(k,r[k])}</td>`).join('')}</tr>`).join(''):`<tr><td class="l" colspan="14">${q?'No player matches \u201c'+esc($('#pl-q').value.trim())+'\u201d with these filters.':'No stints match these filters.'}</td></tr>`}</tbody>`;
+  $('#pl-n').textContent=(plView==='season'?'Whole season: each player\u2019s stints combined into one row (owners listed in order; a player on any matching owner\u2019s roster is included). ':'')+`# = rank by average points among ${plView==='season'?'players':'stints'} matching the filters. Completed weeks only, through Week ${ST.through}. \u201cGone\u201d = no longer on that roster. Points and TDs: ESPN; red-zone opportunities: nflverse play-by-play through Week ${ST.rzThrough}; – for kickers and defenses. Weeks a player spent as a free agent aren\u2019t counted. Names in red are on injured reserve. A search looks through every stint, including ones outside the top 75 or under the minimum games (those show – for rank).`;}
+opts($('#pl-p'),[['All','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE'],['K','K'],['D/ST','D/ST']],'All');
+opts($('#pl-o'),[['All','Everyone'],...M.map(m=>[m,m])],'All');
+opts($('#pl-g'),[['1','1+'],['3','3+'],['5','5+'],['8','8+']],'3');
+$('#pl-p').onchange=$('#pl-o').onchange=$('#pl-g').onchange=$('#pl-c').onchange=drawPlayers;
+if(ST)$('#pl-names').innerHTML=[...new Set(ST.rows.map(r=>r[0]))].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
+$('#pl-q').oninput=drawPlayers;
+seg($('#pl-v'),[['stint','By stint'],['season','Whole season']],plView,v=>{plView=v;drawPlayers();});
+$('#pl-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;plSort=plSort===b.dataset.k?'avg':b.dataset.k;drawPlayers();};
+drawPlayers();
+
+/* ---- live ---- */
+let lvSel=0;
+const projOf=r=>r[5]==='done'?r[3]:r[5]==='live'?Math.max(r[3],r[4]):r[5]==='bye'?r[3]:r[3]+r[4];
+const isStarter=r=>r[0]!=='Bench'&&r[0]!=='IR';
+function teamLive(m){const rows=(D.live?.lineups?.[m])||[];const st=rows.filter(isStarter);return {rows,proj:st.reduce((a,r)=>a+projOf(r),0),left:st.filter(r=>r[5]==='pre'||r[5]==='live').length};}
+function drawLive(){const L=D.live;
+  if(!L){$('#lv-h').textContent='Live scores';$('#lv-l').textContent='No week is in progress right now. The next week’s matchups appear here once the current week is completed.';$('#lv-g').innerHTML='';$('#lv-d').innerHTML='';$('#lv-n').textContent='';return;}
+  $('#lv-h').textContent=`Week ${L.week} · live scores`;
+  $('#lv-n').textContent=`${L.realtime?'Live from ESPN, refreshed every minute. Last check':'Scores as of'} ${L.pulled?new Date(L.pulled).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'the last update'}. ${L.realtime?'':'They refresh each time the tracker updates.'} Projected = points so far plus ESPN's projections for players yet to play; the bar shows each side's share of the projected total.`;
+  $('#lv-g').innerHTML=L.games.map(([a,pa,b,pb],i)=>{const A=teamLive(a),B=teamLive(b);const t=A.proj+B.proj>0?A.proj/(A.proj+B.proj):.5;
+    return `<button type="button" class="lvc" data-i="${i}" aria-pressed="${i===lvSel}"><div class="row"><span class="${pa>pb?'lead':''}">${esc(a)}</span><span class="sc">${f2(pa)}</span></div><div class="row"><span class="${pb>pa?'lead':''}">${esc(b)}</span><span class="sc">${f2(pb)}</span></div><div class="wp"><span style="width:${t*100}%;background:${col[a]}"></span><span style="width:${(1-t)*100}%;background:${col[b]}"></span></div><div class="row pj"><span>proj ${f1(A.proj)} · ${A.left} left</span><span>proj ${f1(B.proj)} · ${B.left} left</span></div></button>`;}).join('');
+  const [a,pa,b,pb]=L.games[lvSel]||L.games[0];
+  const tr=r=>`<tr class="${isStarter(r)?'':'bn'}"><td class="sl">${esc(r[0]==='Bench'?'BN':r[0])}</td><td class="pl"><span class="dot ${esc(r[5])}"></span>${pn(r[1])} <small>${esc(r[2])} · ${esc(r[6])}</small></td><td>${f2(r[3])}</td><td class="fig-l">${f1(r[4])}</td></tr>`;
+  const side=(m,score)=>{const T=teamLive(m);const st=T.rows.filter(isStarter),bn=T.rows.filter(r=>r[0]==='Bench'),ir=T.rows.filter(r=>r[0]==='IR');
+    return `<div><h3>${esc(m)} <small>${f2(score)} · proj ${f1(T.proj)}</small></h3><div class="scroll"><table><thead><tr><th class="l">Slot</th><th class="l">Player</th><th>Pts</th><th>Proj</th></tr></thead><tbody>${st.map(tr).join('')}<tr><td colspan="4" class="l fig-l" style="padding-top:12px">Bench</td></tr>${bn.map(tr).join('')}${ir.length?`<tr><td colspan="4" class="l fig-l" style="padding-top:12px">Injured reserve</td></tr>${ir.map(tr).join('')}`:''}</tbody></table></div></div>`;};
+  $('#lv-d').innerHTML=`<div class="lvt">${side(a,pa)}${side(b,pb)}</div><p class="note"><span class="dot pre"></span>not started &nbsp; <span class="dot live"></span>playing &nbsp; <span class="dot done"></span>finished &nbsp; <span class="ir">red</span> = on injured reserve</p>`;}
+$('#lv-g').onclick=e=>{const c=e.target.closest('.lvc');if(!c)return;lvSel=+c.dataset.i;drawLive();};
+
+/* ---- real-time live scores: the page reads ESPN itself (public league) ---- */
+const ESPN='https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/2026';
+const LSLOT={0:'QB',2:'RB',4:'WR',6:'TE',16:'D/ST',17:'K',20:'Bench',21:'IR',23:'FLEX'},LPOS={1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'D/ST'},LORD={QB:0,RB:1,WR:2,TE:3,FLEX:4,'D/ST':5,K:6,Bench:7,IR:8};
+let proSched=null,liveBusy=false;
+async function livePoll(){if(!D.live||!D.tids||liveBusy||document.hidden)return;liveBusy=true;
+  try{const W=+D.live.week,get=async q=>{const r=await fetch(ESPN+q,{credentials:'omit'});if(!r.ok)throw new Error(r.status);return r.json();};
+    if(!proSched){const ps=await get('?view=proTeamSchedules_wl');proSched={};for(const t of (ps.settings?.proTeams||[]))proSched[t.id]={abbrev:t.abbrev,g:(t.proGamesByScoringPeriod||{})[W]?.[0]};}
+    const lg='/segments/0/leagues/733858481';
+    const [ms,ro]=await Promise.all([get(lg+'?view=mMatchupScore&scoringPeriodId='+W),get(lg+'?view=mRoster&scoringPeriodId='+W)]);
+    const now=Date.now(),status=id=>{const g=proSched[id]?.g;if(!g)return 'bye';if(g.statsOfficial||now>g.date+4.5*36e5)return 'done';return now<g.date?'pre':'live';};
+    const lineups={};
+    for(const t of ro.teams||[]){const m=D.tids[String(t.id)];if(!m)continue;
+      lineups[m]=t.roster.entries.map(e=>{const p=e.playerPoolEntry.player,s=(p.stats||[]).find(x=>x.scoringPeriodId===W&&x.statSourceId===0&&x.statSplitTypeId===1),pj=(p.stats||[]).find(x=>x.scoringPeriodId===W&&x.statSourceId===1);
+        return [LSLOT[e.lineupSlotId]??String(e.lineupSlotId),p.fullName,LPOS[p.defaultPositionId]||'?',Math.round((s?.appliedTotal||0)*100)/100,Math.round((pj?.appliedTotal||0)*100)/100,status(p.proTeamId),proSched[p.proTeamId]?.abbrev||''];})
+        .sort((a,b)=>(LORD[a[0]]??9)-(LORD[b[0]]??9)||b[3]-a[3]);}
+    const games=(ms.schedule||[]).filter(g=>g.matchupPeriodId===W).map(g=>[D.tids[String(g.home?.teamId)],Math.round((g.home?.totalPointsLive??g.home?.totalPoints??0)*100)/100,D.tids[String(g.away?.teamId)],Math.round((g.away?.totalPointsLive??g.away?.totalPoints??0)*100)/100]);
+    if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();}
+  }catch(e){console.warn('Live scores could not be refreshed from ESPN',e);}finally{liveBusy=false;}}
+if(D.live&&D.tids){livePoll();setInterval(livePoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll();});}
+
+/* ---- routing ---- */
+const views=['live','standings','playoffs','insights','swap','trades','leaders','players','points','positions'];
+function route(){if(['weekly','cumulative'].includes(location.hash.slice(1))){history.replaceState(null,'','#points');}const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'standings';
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===v));
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  requestAnimationFrame(()=>{st.wkChart.draw();drawPie();pw.draw();sn.draw();});}
+window.addEventListener('hashchange',route);
+if(LW)$('#wk-live').textContent=` The Week ${LW} point is the score so far and moves with each update until the week is final.`;
+drawLive();drawStandings();drawPlayoffs();drawInsights();drawSwap();drawTrades();drawLeaders();route();
+}
+fetch('data.json').then(r=>r.json()).then(boot).catch(e=>{document.getElementById('finding').textContent='Could not load the league data.';console.error(e);});
+}
+</script>
+</body>
+</html>

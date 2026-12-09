@@ -1,0 +1,70 @@
+name: Update tracker
+
+on:
+  schedule:
+    # Times are UTC (Eastern + 5 hours in winter).
+    - cron: '*/15 17-23 * * 0'   # Sunday games, 12 PM - 7 PM ET
+    - cron: '*/15 0-4 * * 1'     # Sunday night, 7 PM - midnight ET
+    - cron: '*/15 0-4 * * 2'     # Monday night game
+    - cron: '*/15 0-4 * * 5'     # Thursday night game
+    - cron: '*/15 17-23 * * 6'   # Saturday games (late season)
+    - cron: '*/15 0-4 * * 0'     # Saturday night games
+    - cron: '7 */3 * * *'        # every 3 hours otherwise (stat corrections, waivers)
+  workflow_dispatch: {}          # "Run workflow" button for a manual update
+  push:
+    branches: [main]
+    paths: ['index.html', 'data.json']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Pull from ESPN and rebuild data.json
+        if: github.event_name != 'push'
+        run: node scripts/update_site.mjs
+
+      - name: Save new data (only if it changed)
+        id: save
+        if: github.event_name != 'push'
+        run: |
+          rm -f week*.json
+          git config user.name "tracker-bot"
+          git config user.email "tracker-bot@users.noreply.github.com"
+          git add store.json data.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare site
+        if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
+        run: mkdir -p _site && cp index.html data.json _site/
+      - uses: actions/configure-pages@v5
+        if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
+        with:
+          path: _site
+      - id: deploy
+        if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4
