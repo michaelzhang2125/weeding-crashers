@@ -96,6 +96,10 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .champ{border:2px solid var(--acc);border-radius:10px;padding:12px;text-align:center}
 .champ .n{font:700 20px Outfit,sans-serif}
 .place{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;margin-top:14px}
+.champbox{border:2px solid var(--good);border-radius:10px;padding:14px 12px;text-align:center;background:color-mix(in srgb,var(--good) 7%,var(--bg))}
+.champbox .ic{display:flex;justify-content:center;align-items:flex-end;margin:4px 0 8px}.champbox svg{display:block}
+.champbox .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--good)}
+.champbox .n{font:700 20px Outfit,sans-serif;margin-top:2px}
 .punish{border:2px solid var(--bad);border-radius:10px;padding:14px 12px;text-align:center;background:color-mix(in srgb,var(--bad) 7%,var(--bg))}
 .punish .ic{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:4px 0 8px}
 .punish svg{display:block}
@@ -363,8 +367,10 @@ const clinched=seedInfo().filter(x=>x.status==='ok').length;
 $('#finding').textContent=`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
 const topPf=reg.slice().sort((a,b)=>b.pf-a.pf)[0];
 const hi=D.games.reduce((a,g)=>g.pts>a.pts?g:a,{pts:0});
+const wkHi={};{const byW={};for(const g of D.games)(byW[g.w]??=[]).push(g);for(const gs of Object.values(byW)){const mx=Math.max(...gs.map(g=>g.pts));for(const g of gs)if(g.pts===mx)wkHi[g.m]=(wkHi[g.m]||0)+1;}}
+const wkTop=(()=>{const n=Math.max(0,...Object.values(wkHi));return {n,who:M.filter(m=>wkHi[m]===n)};})();
 const ap=allPlay();const lucky=M.slice().sort((a,b)=>ap[b].luck-ap[a].luck)[0];
-$('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`Wk ${lastW}`,`Latest week entered`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
+$('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`${wkTop.n}`,`Weekly high scores · ${wkTop.who.join(', ')}`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
 if(D.live){const L=D.live;$('#livebar').hidden=false;$('#livebar').innerHTML=`<div class="lh"><a href="#live" style="color:inherit">Week ${esc(L.week)} in progress</a>${L.pulled?` · scores as of ${esc(new Date(L.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</div><div class="lg">${L.games.map(([a,pa,b,pb])=>`<div class="mu"><div><span>${esc(a)}</span><b>${f2(pa)}</b></div><div><span>${esc(b)}</span><b>${f2(pb)}</b></div></div>`).join('')}</div>`;}
 $('#foot').textContent=`Data: ESPN league "${D.league}" and weekly scores through Week ${lastW}. Bench, positions and trades come from ESPN rosters through Week ${D.throughWeek}. Updated ${D.updated}.`;
 
@@ -385,6 +391,7 @@ $('#st-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;stSort
 seg($('#st-mode'),MODES,stMode,v=>{stMode=v;drawStandings();});
 
 /* ---- playoffs ---- */
+const CHAMP=m=>`<div class="champbox"><div class="k">Champion</div><div class="ic"><svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><path d="M17 8h24v14a12 12 0 0 1-24 0z" fill="#f2b632" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><path d="M17 12H9v4a9 9 0 0 0 9 9M41 12h8v4a9 9 0 0 1-9 9" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M29 34v8" stroke="var(--ink)" stroke-width="3"/><path d="M20 50h18l-2-8H22z" fill="#f2b632" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><path d="M24 15l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#fff8" /></svg></div><div class="fig-l">Winner of the championship</div><div class="n">${esc(m||'TBD')}</div></div>`;
 const PUNISH=m=>`<div class="punish"><div class="k">8th place · Beer mile</div><div class="ic"><svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true"><path d="M33 20h5a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-5" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M5 16h28l-3 38a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#f2b632" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="34" r="1.6" fill="#fff8"/><circle cx="22" cy="42" r="1.4" fill="#fff8"/><circle cx="25" cy="29" r="1.2" fill="#fff8"/><path d="M3 16c0-5 4-8 8-7 2-5 9-6 12-2 3-3 10-2 11 4 3 1 4 3 3 5z" fill="#fffdf5" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg><svg width="80" height="50" viewBox="0 0 80 50" aria-hidden="true"><rect x="3" y="3" width="74" height="44" rx="22" fill="#c8553d" stroke="var(--ink)" stroke-width="3"/><rect x="17" y="15" width="46" height="20" rx="10" fill="#4caf6a" stroke="var(--ink)" stroke-width="2"/><rect x="10" y="9" width="60" height="32" rx="16" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="40" y1="3" x2="40" y2="15" stroke="#fff" stroke-width="2.5"/></svg></div><div class="fig-l">Loser of the last place game</div><div class="n">${esc(m||'TBD')}</div></div>`;
 function seedInfo(){const rows=rank(table('reg'));
   return rows.map((r,i)=>{const gl=S.regWeeks-r.gp,max=r.W+gl;const others=rows.filter(x=>x!==r);
@@ -401,7 +408,7 @@ function drawPlayoffs(){const si=seedInfo();const fourth=si[3];
   const box=(t,g,sa,sb,last)=>`<div class="game"><div class="h">${esc(t)}</div>${[[g.a,g.sa,sa],[g.b,g.sb,sb]].map(([m,s,sd])=>`<div class="p ${g.win&&g.win===m?'w':''}${last&&g.lose&&g.lose===m?' l8':''}"><span>${sd?`<span class="sd">#${sd}</span>`:''}${esc(m||'TBD')}</span><span class="s">${s==null?'':f2(s)}</span></div>`).join('')}</div>`;
   const one=(name,s,t1,t2,r1,r2,cons)=>{const g1=play(seedM[s[0]-1],seedM[s[3]-1],S.semis),g2=play(seedM[s[1]-1],seedM[s[2]-1],S.semis);
     const f=play(g1.win,g2.win,S.finals),p=play(g1.lose,g2.lose,S.finals);
-    return `<h3>${name}</h3><div class="bracket"><div class="col">${box(`Semifinal · ${wk(S.semis)}`,g1,s[0],s[3])}${box(`Semifinal · ${wk(S.semis)}`,g2,s[1],s[2])}</div><div class="col">${box(`${t1} · ${wk(S.finals)}`,f)}${box(`${t2} · ${wk(S.finals)}`,p,0,0,cons)}</div><div class="col col3">${cons?PUNISH(p.lose):`<div class="champ"><div class="fig-l">${r1}</div><div class="n">${esc(f.win||'TBD')}</div></div><div class="place"><div class="fig-l">${r2}</div><b>${esc(p.win||'TBD')}</b></div>`}</div></div>`;};
+    return `<h3>${name}</h3><div class="bracket"><div class="col">${box(`Semifinal · ${wk(S.semis)}`,g1,s[0],s[3])}${box(`Semifinal · ${wk(S.semis)}`,g2,s[1],s[2])}</div><div class="col">${box(`${t1} · ${wk(S.finals)}`,f)}${box(`${t2} · ${wk(S.finals)}`,p,0,0,cons)}</div><div class="col col3">${cons?PUNISH(p.lose):CHAMP(f.win)}</div></div>`;};
   $('#br').innerHTML=one('Main bracket',[1,2,3,4],'Championship','3rd place game','Champion','3rd place')+one('Consolation bracket',[5,6,7,8],'5th place game','Last place game','5th place','7th place',1)+`<p class="note">Seeds lock after Week ${S.regWeeks}. Semifinals ${wk(S.semis)}, finals ${wk(S.finals)} (scores added). A tie goes to the higher seed.</p>`;}
 
 /* ---- insights ---- */
@@ -630,8 +637,8 @@ function drawScenarios(){const n=SC.rem.length;
       if(!bad&&d>=0){a.g=a.g.slice();a.g[d]='*';paths.splice(j,1);merged=true;break outer;}}}}
   paths.sort((a,b)=>(a.need?1:0)-(b.need?1:0)||a.g.filter(x=>x!=='*').length-b.g.filter(x=>x!=='*').length);
   const gtxt=p=>{const res=SC.rem.map(([w,a,b],i)=>p.g[i]==='*'?null:`${weeksLeft.length>1?`Wk ${w}: `:''}${esc(p.g[i]?b:a)} beats ${esc(p.g[i]?a:b)}`).filter(Boolean);return res.length?res.join(' · '):'Any results'};
-  const one=scSel.length===1,verb=one?'makes':'all make';
-  out.innerHTML=`<div class="scres"><h4>${names} ${verb} it in ${sure} of ${total} result combinations${maybe?`, and in ${maybe} more with the right points`:''}</h4>${chips}<p class="screm">Each path below is a set of results that works; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
+  const one=scSel.length===1;
+  out.innerHTML=`<div class="scres"><h4>${names} ${one?'is':'are all'} in with ${sure} of the ${total} possible sets of results${maybe?`, and could get in with ${maybe} more depending on points`:''}</h4>${chips}<p class="screm">Each path below is a set of results that works; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
     ${paths.map((p,i)=>`<div class="scpath ${p.need?'cond':''}"><div class="lbl">Path ${i+1}${p.need?' · results + points':' · results only'}</div><b>${gtxt(p)}</b>${p.need?`<ul>${p.need.split('|').map(c=>`<li>${c}</li>`).join('')}</ul>`:''}</div>`).join('')}</div>`;}
 $('#sc-pick').onchange=e=>{const v=e.target.value;if(!v)return;scSel=e.target.checked?[...scSel,v].slice(0,SC.P):scSel.filter(x=>x!==v);drawScenarios();};
 drawScenarios();
