@@ -13,7 +13,7 @@
    COLOUR sky #4fb3e8 band, ink #10223a, orange #ff7a1a for what matters, eight team colours for lines
    TYPE Outfit 600 for titles and figures, Inter for text and tables
    LAYOUT sky band with finding + figure row, sticky tab row, one section at a time; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dfe6ee,#22344b);--soft:light-dark(#f2f6fa,#12233a);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#eaf6ff);--acc:#ff7a1a;--good:light-dark(#137a4b,#4fd18f);--bad:light-dark(#c0392b,#ff7d6e);--hi:light-dark(#e8f4fd,#173a58)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dfe6ee,#22344b);--soft:light-dark(#f2f6fa,#12233a);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#eaf6ff);--hdr:light-dark(#faf7ef,#0f2340);--hdrink:light-dark(#14295c,#e8eef6);--acc:#ff7a1a;--good:light-dark(#137a4b,#4fd18f);--bad:light-dark(#c0392b,#ff7d6e);--hi:light-dark(#e8f4fd,#173a58)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -21,7 +21,7 @@ html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.fig-n{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
 .band{padding:clamp(22px,3.5vw,44px) max(4vw,16px)}
-.top{background:var(--sky);color:var(--skyink)}
+.top{background:var(--hdr);color:var(--hdrink);border-bottom:1px solid var(--line)}
 .top .league{font:600 15px Outfit,sans-serif;opacity:.85}
 .top h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:.2em 0 .5em;text-wrap:balance;max-width:24ch}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-top:2px solid currentColor}
@@ -29,7 +29,7 @@ h1,h2,h3,.fig-n{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
 .live{margin-top:18px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 .live .lh{font:600 15px Outfit,sans-serif;margin-bottom:8px}
 .live .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px}
-.live .mu{background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px}
+.live .mu{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px}
 .live .mu div{display:flex;justify-content:space-between;gap:8px}
 .live .mu b{font-variant-numeric:tabular-nums}
 .fig-n{font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1;white-space:nowrap}
