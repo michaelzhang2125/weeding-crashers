@@ -2,6 +2,16 @@
 
 Fantasy football tracker for the Weeding Crashers ESPN league (league 733858481), hosted on GitHub Pages.
 
+**Live site: https://michaelzhang2125.github.io/weeding-crashers/**
+
+## Opening the site from this repository
+
+- **The link above** always works, and so does the link in the repository's **About** box on the right of the main page,
+  if it has been added (gear icon next to About → tick **Use your GitHub Pages website** → Save change).
+- **Settings → Pages** shows the address under "Your site is live at".
+- **Actions →** any **Update tracker** run that published → the **deploy** job shows the address under its name.
+- **Environments → github-pages** (right-hand column of the main page) → **View deployment**.
+
 ## How it updates
 
 | Part | How | How often |
@@ -54,9 +64,27 @@ Pick up to as many managers as there are playoff spots to see whether they can a
   and shows as a red X under **Actions**.
 - Every update is a commit, so any change can be undone from the history.
 
+## Trades without a sign-in
+
+ESPN's own trade history needs a signed-in ESPN account, but the site never signs in. Two pieces cover trades instead:
+
+- **This season (2026):** the 11 trades are a fixed list inside `espn_week.js`. The trade deadline (Dec 2) has passed, so the
+  list is final.
+- **Future seasons:** `scripts/infer_trades.mjs` works trades out from data ESPN shares publicly for public leagues:
+  1. It compares every team's roster week to week. A player who shows up on a new team either was picked up or was traded.
+  2. ESPN's public transaction log lists every waiver and free-agent pickup and drop, with player and team. A move with a
+     matching pickup is a pickup; a move without one is a trade.
+  3. A player dropped by a team that didn't have him the week before (and didn't pick him up) came in a trade and was
+     dropped before the next weekly roster.
+  4. ESPN trades are always between two teams, so each week's moves are grouped by team pair.
+
+  Tested against 2026: it rebuilt all 11 trades and all 43 player moves exactly, each in the right week. Limits: a trade
+  shows up once the next weekly roster is saved (within a few hours with this schedule), and a player traded and moved
+  again within the same week would be missed. A small hand-edited trades file can cover anything it misses.
+
+  Run it with `node scripts/infer_trades.mjs <leagueId> <season> <lastWeek>`. It needs the league to be public.
+
 ## Notes
 
-- Trades come from a fixed list inside `espn_week.js`, because ESPN's trade feed needs a sign-in. The 2026 trade deadline
-  (Dec 2) has passed, so the list is final. Next season it needs another source.
 - To see the site from your own computer: run `python -m http.server` in this folder and open `http://localhost:8000`.
   Opening `index.html` directly shows no data, because browsers block a local file from loading `data.json`.
