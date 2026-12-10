@@ -132,9 +132,9 @@ def swings(store):
     """Per (week, team id, player): share of a win he swung, and share of a loss his benched alternative would have avoided.
     Wins swung: in a win, a starter whose points minus his replacement's exceed the winning margin decided the game
     (replacement = best bench player who could fill the slot, else a typical bench score at that position).
-    Each such win is worth 1, split equally among the starters who decided it.
+    Every starter who decided a win gets 1.
     Losses on the bench: in a loss, a starter outscored by a bench player who could have filled his slot,
-    by more than the losing margin. Each such loss is worth 1, split equally among those starters."""
+    by more than the losing margin. Every such starter gets 1."""
     weeks = {w: wk for w, wk in store['weeks'].items() if wk.get('final') and wk.get('roster')}
     bench = defaultdict(list)
     for wk in weeks.values():
@@ -156,13 +156,13 @@ def swings(store):
                         alts = [b[3] for b in bn if b[1] in el]
                         alt = max(alts) if alts else max((repl.get(p, 0) for p in el), default=0)
                         if r[3] - alt > me - opp: hit.append(r[0])
-                    for n in hit: won[(int(w), tid, n)] += 1 / len(hit)
+                    for n in hit: won[(int(w), tid, n)] += 1
                 elif me < opp:
                     hit = []
                     for r in starters:
                         alts = [b[3] for b in bn if b[1] in ELIG.get(r[2], set())]
                         if alts and max(alts) - r[3] > opp - me: hit.append(r[0])
-                    for n in hit: cost[(int(w), tid, n)] += 1 / len(hit)
+                    for n in hit: cost[(int(w), tid, n)] += 1
     return won, cost
 
 
@@ -196,8 +196,8 @@ def stints(store):
                         round(pts / g, 2) if g else 0, round(pts, 2), o20, o10,
                         sum(r[6] for r in rows), sum(r[7] for r in rows), sum(r[5] for r in rows), int(span[-1] == last),
                         zc if skill else None,
-                        round(sum(SW.get((w, str(tid), name), 0) for w in span), 3),
-                        round(sum(SC.get((w, str(tid), name), 0) for w in span), 3)])
+                        int(sum(SW.get((w, str(tid), name), 0) for w in span)),
+                        int(sum(SC.get((w, str(tid), name), 0) for w in span))])
             i = j + 1
     out.sort(key=lambda r: -r[8])
     return {'rows': out, 'through': last, 'rzThrough': rzw}
