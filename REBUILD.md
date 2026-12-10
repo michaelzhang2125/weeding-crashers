@@ -23,7 +23,8 @@ A public website for one fantasy league that updates itself, with no server to r
 | Players | Most valuable players per ownership stint or whole season: red-zone chances, TDs, wins swung, losses on the bench; searchable |
 | Positions | Points by position, snap counts, red-zone opportunities by manager and player |
 | Points | Weekly and cumulative PF/PA charts |
-| NFL | NFL standings by conference, playoff odds, calculator, "pick the winners" what-if |
+| NFL scores | Every game by week or team in kickoff order: live scores, pregame spread, O/U, moneylines |
+| NFL playoff race | NFL standings by conference, playoff odds, calculator, "pick the winners" what-if |
 
 Player names are colored site-wide: red on injured reserve, green when their NFL team has clinched, gray when it's eliminated.
 
@@ -108,7 +109,8 @@ Only the trade feed (`/communication/?view=kona_league_communication`, message t
 | `nflverse-data` releases: `play_by_play_{SEASON}.csv.gz` | Red-zone opportunities and TDs |
 | `nflverse-data` releases: `snap_counts_{SEASON}.csv` | Snap counts |
 | `nflverse-data` releases: `players/players.csv` | Player IDs → names and positions |
-| `nflverse/nfldata` `data/games.csv` | NFL schedule, scores, betting spread (`spread_line` = expected home margin), total |
+| `nflverse/nfldata` `data/games.csv` | NFL schedule, kickoff date and time (US Eastern), scores, betting spread (`spread_line` = expected home margin), total, moneylines, ESPN game id |
+| `site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week={W}&dates={SEASON}` | Live NFL scores, clock, down and distance, possession (read by the page, every 30 s during games) |
 | `nflverse/nfldata` `data/standings.csv` | Conference and division per team |
 | `nflverse/nfldata` `data/teamcolors.csv` | Team colors (the site uses a hand-picked readable set) |
 

@@ -243,7 +243,10 @@ def nfl(store):
             if r['season'] != str(season) or r['game_type'] != 'REG': continue
             num = lambda k: float(r[k]) if r.get(k) not in (None, '', 'NA') else None
             games.append([int(r['week']), ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
-                          num('spread_line'), num('total_line')])
+                          num('spread_line'), num('total_line'),
+                          # scoreboard extras: date, kickoff (US Eastern), pregame moneylines, neutral site, overtime, ESPN game id
+                          r['gameday'], r['gametime'], num('away_moneyline'), num('home_moneyline'),
+                          1 if r.get('location') == 'Neutral' else 0, 1 if r.get('overtime') == '1' else 0, r.get('espn') or None])
         if len(teams) == 32 and len(games) >= 256:
             store['nfl'] = {'teams': teams, 'games': games, 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
     except Exception as e:
