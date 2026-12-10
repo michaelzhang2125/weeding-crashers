@@ -1095,6 +1095,12 @@ if(NF){
   drawNFL();}
 
 /* ---- NFL playoff bracket ---- */
+// Super Bowl number (season 2026 -> LXI) and site. nflverse fills in the stadium once the game is scheduled;
+// the fallback is the NFL's announced site and date.
+const SB_SITES={2026:{stadium:'SoFi Stadium',city:'Inglewood, California',day:'2027-02-14',tm:'18:30'}};
+const roman=n=>[[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((s,[v,r])=>{while(n>=v){s+=r;n-=v;}return s;},'');
+function sbInfo(){const season=S.season||2026,g=(D.nfl.post||[]).find(x=>x[1]==='SB'),f=SB_SITES[season]||{};
+  return {name:`Super Bowl ${roman(season-1965)}`,stadium:(g&&g[15])||f.stadium||null,city:f.stadium&&(!g||!g[15]||g[15]===f.stadium)?f.city:null,day:(g&&g[8])||f.day||null,tm:(g&&g[9])||f.tm||null};}
 function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data isn’t available yet.</p>';return;}
   const {R,rk}=nfActual,T=NF.TEAMS,regDone=!NF.REM.length;
   const P=(D.nfl.post||[]).map(g=>({w:g[0],type:g[1],a:g[2],h:g[3],as:g[4],hs:g[5],sp:g[6],tot:g[7],day:g[8],tm:g[9],aml:g[10],hml:g[11],neu:g[12],ot:g[13]}));
@@ -1128,11 +1134,13 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
   else sb=card({label:'AFC champion'},{label:'NFC champion'},'SB','win-sb');
   const col=(area,title,items,cls='')=>`<div class="col ${cls}" style="grid-area:${area}"><h4>${title}</h4><div class="its">${items.join('')}</div></div>`;
   const reg=NF.G.filter(g=>g.w===18).map(g=>g.day).filter(Boolean).sort().at(-1);
-  const sbg=P.find(g=>g.type==='SB');
+  const SBI=sbInfo();
+  const sbDay=SBI.day?new Date(SBI.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
+  const sbSite=[SBI.stadium,SBI.city,sbDay].filter(Boolean).join(' · ');
   el.innerHTML=`<h3>${regDone?'Playoff bracket':'Playoff bracket if the season ended today'}</h3>
     <p class="lede">${regDone?'Seeds are final.':`Seeds are today’s (ESPN’s). They’re set after Week 18${reg?` (${new Date(reg+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:''}, and the bracket fills in as the playoffs are played.`} Each game shows its pregame betting lines (spread, over/under and moneylines; see “How betting lines work” on the NFL scores tab) once they’re posted. Scores update with the site, about every 15 minutes during games; the NFL scores tab has them live.</p>
     <div class="nbr">${col('a1','AFC · Wild Card',A.wc)}${col('a2','AFC · Divisional',A.div)}${col('a3','AFC Championship',A.con)}
-    ${col('sb','Super Bowl',[(sb.w?`<div class="brchamp">🏆 Champion: ${nfT(sb.w)}</div>`:'')+sb.html],'sbc0')}
+    ${col('sb',SBI.name,['<div>'+(sbSite?`<div class="fig-l" style="text-align:center;margin-bottom:6px">${esc(sbSite)}</div>`:'')+(sb.w?`<div class="brchamp">🏆 Champion: ${nfT(sb.w)}</div>`:'')+sb.html+'</div>'],'sbc0')}
     ${col('n3','NFC Championship',N.con)}${col('n2','NFC · Divisional',N.div)}${col('n1','NFC · Wild Card',N.wc)}</div>
     <details class="sbx" style="margin-top:22px">
     <summary>How the bracket works</summary>
@@ -1141,7 +1149,7 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
       <li><b>Wild Card round:</b> the #1 seed gets a bye. #2 hosts #7, #3 hosts #6 and #4 hosts #5.</li>
       <li><b>Divisional round:</b> the bracket is reseeded, so it isn’t fixed in advance. The #1 seed hosts the lowest remaining seed, and the other two winners play at the higher seed’s stadium.</li>
       <li><b>Conference championships:</b> the two Divisional winners in each conference meet at the higher seed’s stadium.</li>
-      <li><b>Super Bowl:</b> the AFC and NFC champions meet at a neutral site${sbg?.day?` on ${new Date(sbg.day+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})}`:' in early February'}. Seeds don’t matter; one team is named the home team.</li>
+      <li><b>Super Bowl:</b> ${esc(SBI.name)}: the AFC and NFC champions meet at a neutral site${SBI.stadium?`, ${esc(SBI.stadium)}${SBI.city?` in ${esc(SBI.city)}`:''}`:''}${SBI.day?`, on ${new Date(SBI.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}`:''}. Seeds don’t matter; one team is named the home team.</li>
       <li><b>Reading the bracket:</b> in each game the home team is listed second, with its seed (#) on the left. Losers are grayed out.</li>
     </ul>
     </details>`;}
@@ -1150,7 +1158,7 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
 if(D.nfl&&D.nfl.games[0]?.length>7){
   const SG=[...D.nfl.games.map((g,i)=>({i,w:g[0],a:g[1],h:g[2],as:g[3],hs:g[4],sp:g[5],tot:g[6],day:g[7],tm:g[8],aml:g[9],hml:g[10],neu:g[11],ot:g[12],id:g[13]})),
     ...(D.nfl.post||[]).map((g,k)=>({i:'p'+k,w:g[0],a:g[2],h:g[3],as:g[4],hs:g[5],sp:g[6],tot:g[7],day:g[8],tm:g[9],aml:g[10],hml:g[11],neu:g[12],ot:g[13],id:g[14]}))];
-  const WL=w=>({19:'Wild Card',20:'Divisional round',21:'Conference championships',22:'Super Bowl'})[w]||`Week ${w}`;
+  const WL=w=>({19:'Wild Card',20:'Divisional round',21:'Conference championships',22:sbInfo().name})[w]||`Week ${w}`;
   const LIVE={};let sbTimer=null;
   const rec={};for(const g of SG)if(g.hs!=null&&g.w<=18){for(const [t,me,op] of [[g.h,g.hs,g.as],[g.a,g.as,g.hs]]){const r=rec[t]||(rec[t]=[0,0,0]);r[me>op?0:me<op?1:2]++;}}
   const curW=(SG.find(g=>g.hs==null)||SG.at(-1)).w;

@@ -168,6 +168,7 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 - Games: nflverse `games.csv` rows with `game_type` WC / DIV / CON / SB (weeks 19–22), kept as `post` in `data.json`. A winner is the higher score once both scores are in. Each game card also shows the pregame spread, O/U and moneylines, as on the scores tab.
 - Bracket rules: Wild Card #2–#7, #3–#6, #4–#5 (#1 bye); Divisional reseeded (#1 vs lowest remaining seed, other two at the higher seed); conference title at the higher seed; Super Bowl neutral. Unknown slots are labeled with who goes there.
 - Layout: seven columns (AFC Wild Card → AFC Championship → Super Bowl ← NFC Championship ← NFC Wild Card); under 900 px wide it stacks AFC, Super Bowl, NFC.
+- Super Bowl name and site: the Roman numeral is worked out from the season (2026 → LXI). The stadium comes from nflverse's `stadium` column once the game is scheduled; until then `SB_SITES` in `index.html` holds the NFL's announced site and date (2026: SoFi Stadium, Inglewood, California, Feb 14, 2027). Add the next season's entry when the league announces it.
 - The scores tab adds the rounds to its week list; ESPN's scoreboard uses `seasontype=3` with weeks 1, 2, 3 and 5 (week 4 is the Pro Bowl).
 
 ### Improvement planned for next season
@@ -253,7 +254,8 @@ A table of each player's projected fantasy points for next season, built and tri
 4. Start with an empty `store.json` (`{"weeks": {}, "teamMap": {}, ...}` as `update.py` expects) and run the workflow by hand once to pull Week 1.
 5. Add the NFL preseason ratings (section 6) before Week 1.
 6. Point the scenario calculator's limits at the new league size: paths are listed when 3^(games left) ≤ 3^13, so a 10- or 12-team league gets paths for fewer weeks (earlier with picks).
-7. Open the site on a phone and a desktop, in light and dark mode, before sharing the link.
+7. Add the season's Super Bowl site and date to `SB_SITES` in `index.html`.
+8. Open the site on a phone and a desktop, in light and dark mode, before sharing the link.
 
 ---
 

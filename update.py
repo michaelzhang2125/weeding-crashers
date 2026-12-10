@@ -245,7 +245,8 @@ def nfl(store):
             if r['game_type'] != 'REG':   # playoffs: weeks 19-22, type WC / DIV / CON / SB
                 post.append([int(r['week']), r['game_type'], ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
                              num('spread_line'), num('total_line'), r['gameday'], r['gametime'], num('away_moneyline'), num('home_moneyline'),
-                             1 if r.get('location') == 'Neutral' else 0, 1 if r.get('overtime') == '1' else 0, r.get('espn') or None])
+                             1 if r.get('location') == 'Neutral' else 0, 1 if r.get('overtime') == '1' else 0, r.get('espn') or None,
+                             r.get('stadium') or None])
                 continue
             games.append([int(r['week']), ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
                           num('spread_line'), num('total_line'),
