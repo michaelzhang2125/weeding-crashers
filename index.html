@@ -407,10 +407,16 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   </section>
   <section id="players">
     <h2>Most valuable players</h2>
-    <p class="lede">The top 75 ownership stints by average fantasy points per game. A stint is a run of consecutive weeks on one fantasy roster, so a player who changed teams appears once for each team. All stats cover only that stint; switch to <b>Whole season</b> to combine each player's stints into one row. <b>Opps</b> = carries + targets + pass attempts from inside the opponent's 20- or 10-yard line.</p>
+    <p class="lede">The top 25 ownership stints by average fantasy points per game. A stint is a run of consecutive weeks on one fantasy roster, so a player who changed teams appears once for each team. All stats cover only that stint; switch to <b>Whole season</b> to combine each player's stints into one row. <b>Opps</b> = carries + targets + pass attempts from inside the opponent's 20- or 10-yard line.</p>
     <div class="ctrl"><div class="seg" id="pl-v"></div><label class="srch">Search <input type="search" id="pl-q" list="pl-names" placeholder="Player name" autocomplete="off" spellcheck="false"><datalist id="pl-names"></datalist></label><label>Position <select id="pl-p"></select></label><label>Owner <select id="pl-o"></select></label><label>Min games <select id="pl-g"></select></label><label><input type="checkbox" id="pl-c"> Current rosters only</label></div>
     <div class="scroll sticky"><table id="pl-t"></table></div>
     <p class="note" id="pl-n"></p>
+
+    <h2 id="pj-h" style="margin-top:36px">2027 season projections</h2>
+    <p class="lede">Projected 2027 fantasy points in this league’s scoring (full PPR, 4-point passing TDs) from a gradient-boosted tree model (GBM). Two models are trained on every NFL season since 2012: one predicts points per game next season, the other the share of games a player will play (so injuries and retirements count). Projection = 17 × points per game × share of games. <b>Features:</b> this season so far (points, xFP, points over xFP, targets, carries, pass attempts, share of team points, EPA per play, games played, last 4 games), last season and two seasons ago (points per game, games played, usage), age next September, years in the league, draft round and pick, and the team’s Vegas implied total. <b>Data:</b> nflverse weekly player stats, schedules and betting lines, and nflverse’s expected fantasy points (ffopportunity). Not included: 2027 rookies, and offseason trades, signings and coaching changes.</p>
+    <div class="ctrl"><label class="srch">Search <input type="search" id="pj-q" placeholder="Player name" autocomplete="off" spellcheck="false"></label><label>Position <select id="pj-p"></select></label><label>Show <select id="pj-n"></select></label></div>
+    <div class="scroll sticky"><table id="pj-t"></table></div>
+    <p class="note" id="pj-note"></p>
   </section>
 
   <section id="points">
@@ -753,12 +759,12 @@ function drawPlayers(){if(!ST){$('#pl-t').innerHTML='';$('#pl-n').textContent='P
     all=Object.values(by).map(a=>({...a,avg:a.g?a.pts/a.g:0}));}
   all=all.filter(r=>(pos==='All'||r.p===pos)&&(own==='All'||r.os.includes(own))&&(!cur||r.cur));
   all.sort((a,b)=>b.avg-a.avg);let k=0;for(const r of all)r.rk=r.g>=ming?++k:null;
-  let rows=q?all.filter(r=>r.n.toLowerCase().includes(q)):all.filter(r=>r.rk).slice(0,75);
+  let rows=q?all.filter(r=>r.n.toLowerCase().includes(q)):all.filter(r=>r.rk).slice(0,25);
   if(plSort!=='avg')rows.sort((a,b)=>(b[plSort]??-1)-(a[plSort]??-1)||b.avg-a.avg);
   const fv=(k,v)=>v==null?'<span class="fig-l">–</span>':k==='avg'||k==='pts'?f1(v):k==='ws'||k==='lb'?(v?v:'<span class="fig-l">0</span>'):v.toLocaleString('en-US');
   const wks=r=>r.w1===r.w2?`Wk ${r.w1}`:`Wks ${r.w1}–${r.w2}`;
   $('#pl-t').innerHTML=`<thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">NFL</th><th class="l">Owner</th><th class="l">Weeks</th>${PLC.map(([k,l,d])=>`<th class="tip-h"><button data-k="${k}" ${plSort===k?'data-on':''}>${l}</button><span class="tt" role="tooltip">${esc(d)}</span></th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.rk??'<span class="fig-l">–</span>'}</td><td class="l"><b>${pn(r.n)}</b></td><td class="l">${esc(r.p)}</td><td class="l">${esc(r.tm)}</td><td class="l">${plView==='season'?r.os.map(esc).join(' → '):esc(r.o)}</td><td class="l">${wks(r)}${r.cur?'':' <span class="fig-l">· gone</span>'}</td>${PLC.map(([k])=>`<td>${fv(k,r[k])}</td>`).join('')}</tr>`).join(''):`<tr><td class="l" colspan="16">${q?'No player matches \u201c'+esc($('#pl-q').value.trim())+'\u201d with these filters.':'No stints match these filters.'}</td></tr>`}</tbody>`;
-  $('#pl-n').textContent=(plView==='season'?'Whole season: each player\u2019s stints combined into one row (owners listed in order; a player on any matching owner\u2019s roster is included). ':'')+`# = rank by average points among ${plView==='season'?'players':'stints'} matching the filters. Completed weeks only, through Week ${ST.through}. \u201cGone\u201d = no longer on that roster. Points and TDs: ESPN; red-zone opportunities: nflverse play-by-play through Week ${ST.rzThrough}; – for kickers and defenses. Weeks a player spent as a free agent aren\u2019t counted. Wins swung and Losses on the bench count every completed game, playoffs included. Names in red are on injured reserve; green means the player’s NFL team has clinched a playoff spot, gray that it has been eliminated. A search looks through every stint, including ones outside the top 75 or under the minimum games (those show – for rank).`;}
+  $('#pl-n').textContent=(plView==='season'?'Whole season: each player\u2019s stints combined into one row (owners listed in order; a player on any matching owner\u2019s roster is included). ':'')+`# = rank by average points among ${plView==='season'?'players':'stints'} matching the filters. Completed weeks only, through Week ${ST.through}. \u201cGone\u201d = no longer on that roster. Points and TDs: ESPN; red-zone opportunities: nflverse play-by-play through Week ${ST.rzThrough}; – for kickers and defenses. Weeks a player spent as a free agent aren\u2019t counted. Wins swung and Losses on the bench count every completed game, playoffs included. Names in red are on injured reserve; green means the player’s NFL team has clinched a playoff spot, gray that it has been eliminated. A search looks through every stint, including ones outside the top 25 or under the minimum games (those show – for rank).`;}
 opts($('#pl-p'),[['All','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE'],['K','K'],['D/ST','D/ST']],'All');
 opts($('#pl-o'),[['All','Everyone'],...M.map(m=>[m,m])],'All');
 opts($('#pl-g'),[['1','1+'],['3','3+'],['5','5+'],['8','8+']],'3');
@@ -768,6 +774,35 @@ $('#pl-q').oninput=drawPlayers;
 seg($('#pl-v'),[['stint','By stint'],['season','Whole season']],plView,v=>{plView=v;drawPlayers();});
 $('#pl-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;plSort=plSort===b.dataset.k?'avg':b.dataset.k;drawPlayers();};
 drawPlayers();
+
+/* ---- 2027 projections ---- */
+let PJ=null,pjSort='pts';
+const PJC=[['pts','Proj pts','Projected 2027 fantasy points: 17 × projected points per game × projected share of games played.'],
+ ['ppg','Proj ppg','Projected points per game when he plays, with the 80% range below it (how far off the model was in the last 3 seasons, by position and projection level).'],
+ ['gm','Proj G','Projected games played out of 17.'],
+ ['epa','EPA','Expected points added per play in 2026 (real NFL points, not fantasy): per dropback for QBs, per carry for RBs, per target for WRs and TEs. Blank with too few plays (50 dropbacks, 20 carries, 15 targets).'],
+ ['age','Age','Age on Sept 1, 2027.'],
+ ['yrs','Yrs','NFL seasons played through 2026.'],
+ ['use','Usage','Opportunities per game in 2026: pass attempts + carries for QBs, carries + targets for everyone else.'],
+ ['xfp','xFP','Expected fantasy points per game in 2026: what an average player would score from the same targets, carries and attempts, given where on the field they happened.'],
+ ['imp','Team total','His team’s average Vegas implied points per game in 2026 (over/under ÷ 2 ± spread ÷ 2).']];
+function drawProj(){if(!PJ){$('#pj-t').innerHTML='';$('#pj-note').textContent='Projections aren’t available.';return;}
+  const pos=$('#pj-p').value,q=$('#pj-q').value.trim().toLowerCase(),lim=$('#pj-n').value;
+  let all=PJ.rows.map(r=>({n:r[0],p:r[1],tm:r[2],age:r[3],yrs:r[4],epa:r[5],use:r[6],xfp:r[7],imp:r[8],ppg:r[9],lo:r[10],hi:r[11],gm:r[12],pts:r[13]}));
+  const pr={};all.forEach((r,i)=>{r.rk=i+1;r.prk=pr[r.p]=(pr[r.p]||0)+1;});
+  let rows=all.filter(r=>(pos==='All'||r.p===pos)&&(!q||r.n.toLowerCase().includes(q)));
+  if(!q&&lim!=='all')rows=rows.slice(0,+lim);
+  if(pjSort!=='pts')rows.sort((a,b)=>(b[pjSort]??-1e9)-(a[pjSort]??-1e9)||b.pts-a.pts);
+  const dash='<span class="fig-l">–</span>',fv=(k,r)=>{const v=r[k];if(v==null)return dash;
+    if(k==='epa')return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);if(k==='yrs'||k==='pts')return v;
+    if(k==='ppg')return `${v.toFixed(1)} <span class="fig-l">${r.lo.toFixed(1)}–${r.hi.toFixed(1)}</span>`;return v.toFixed(1);};
+  $('#pj-t').innerHTML=`<thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">NFL</th>${PJC.map(([k,l,d])=>`<th class="tip-h"><button data-k="${k}" ${pjSort===k?'data-on':''}>${l}</button><span class="tt" role="tooltip">${esc(d)}</span></th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${pos==='All'?r.rk:r.prk}</td><td class="l"><b>${pn(r.n)}</b></td><td class="l">${esc(r.p)}${pos==='All'?` <span class="fig-l">${r.prk}</span>`:''}</td><td class="l">${esc(r.tm)}</td>${PJC.map(([k])=>`<td>${fv(k,r)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${4+PJC.length}" class="l">No players match.</td></tr>`}</tbody>`;
+  $('#pj-note').innerHTML=`# = projected rank${pos==='All'?' (overall; the small number after the position is the position rank)':' at the position'}. Uses games through ${esc(PJ.through)}. Click a column to sort. <b>Model settings</b> (scikit-learn HistGradientBoostingRegressor, same for both models): learning rate 0.04, up to 500 trees with early stopping, 24 leaves per tree, at least 100 samples per leaf, L2 regularization 1.0, position as a categorical feature, random seed 0. Points-per-game model weighted by games played next season. Backtest (2021–2025 seasons, projected from late in the season before): average miss 50.5 points vs 60.5 for this season’s pace; 80% range held the actual 77% of the time.`;}
+opts($('#pj-p'),[['All','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],'All');
+opts($('#pj-n'),[['50','Top 50'],['100','Top 100'],['all','All']],'50');
+$('#pj-p').onchange=$('#pj-n').onchange=drawProj;$('#pj-q').oninput=drawProj;
+$('#pj-t').onclick=e=>{const b=e.target.closest('th button');if(!b)return;pjSort=pjSort===b.dataset.k?'pts':b.dataset.k;drawProj();};
+fetch('proj2027.json').then(r=>r.ok?r.json():null).then(j=>{PJ=j;drawProj();}).catch(()=>drawProj());
 
 /* ---- playoff scenarios ---- */
 const SC=(()=>{const R=S.regWeeks,P=S.playoffTeams||4;
