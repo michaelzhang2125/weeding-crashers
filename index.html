@@ -35,10 +35,10 @@ h1,h2,h3,.fig-n{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
 .fig-n{font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1;white-space:nowrap}
 .fig-l{font-size:13px;opacity:.85}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px)}
-nav a{flex:none;padding:13px 12px 11px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a{flex:none;padding:13px 8px 11px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
 nav a:hover{color:var(--ink)}
 nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
-nav .sep{flex:none;width:1px;background:var(--line);margin:10px 6px}
+nav .sep{flex:none;width:1px;background:var(--line);margin:10px 4px}
 main section{display:none}
 main section.on{display:block}
 h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
@@ -138,6 +138,18 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .nfg .at{color:var(--mute);font-size:12px}
 .nfg .sp{color:var(--mute);font-size:11.5px;min-width:44px;text-align:right}
 .nfg.done{opacity:.6}
+.sbday{margin:22px 0 8px;font:600 14px Inter,sans-serif;color:var(--mute)}
+.sbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.sbc{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sbc.live{border-color:var(--acc);margin:0;padding:0}
+.sbc .st{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute);padding:6px 10px;background:var(--soft)}
+.sbc .st b{color:var(--ink);font-weight:600}
+.sbr{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:6px;padding:6px 10px;font-size:15px}
+.sbr .ha{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.sbr .rec{font-size:12.5px;color:var(--mute);margin-left:6px;font-weight:400}
+.sbr .sc{font-weight:600;font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
+.sbr.lose{opacity:.6}.sbr .pos{font-size:11px;margin-left:4px}
+.sbc .ln{font-size:12.5px;color:var(--mute);padding:6px 10px 8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 12px}
 .btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
 .nfimp{width:auto;min-width:min(100%,620px);font-size:14px;margin-top:8px}
 .nft{font-weight:700}.nfe{opacity:.55}.nfg button.on{background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--ink);border:2px solid var(--ink)}
@@ -218,7 +230,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   <span class="sep"></span>
   <a href="#leaders">Stat leaders</a><a href="#players">Players</a><a href="#positions">Positions</a><a href="#points">Points</a>
   <span class="sep"></span>
-  <a href="#nfl">NFL</a>
+  <a href="#scores">NFL scores</a><a href="#nfl">NFL playoff race</a>
 </nav>
 <main class="band">
   <section id="home">
@@ -249,7 +261,8 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <a href="#players"><b>Players</b><span>The most valuable players by average points, one row per stint on a roster or for the whole season, with red-zone chances, touchdowns, wins swung and losses on the bench. Searchable.</span></a>
           <a href="#positions"><b>Positions</b><span>Where each team’s points come from by position, snap counts, and red-zone opportunities by manager and by player.</span></a>
           <a href="#points"><b>Points</b><span>Weekly and cumulative points for and against, charted.</span></a>
-          <a href="#nfl"><b>NFL</b><span>NFL standings by conference, playoff chances, a playoff calculator, and a “pick the winners” what-if for the rest of the season.</span></a>
+          <a href="#scores"><b>NFL scores</b><span>Every NFL game by week or by team, in kickoff order, with live scores while games are on and the pregame spread, over/under and moneylines.</span></a>
+          <a href="#nfl"><b>NFL playoff race</b><span>NFL standings by conference, playoff chances, a playoff calculator, and a “pick the winners” what-if for the rest of the season.</span></a>
         </div>
 
         <h3 id="h-updates">When it updates</h3>
@@ -325,7 +338,8 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <tr><td>AFC / NFC</td><td>The NFL’s two conferences</td></tr>
           <tr><td>x · y · z · * · e</td><td>NFL marks: clinched playoffs · division · first-round bye · #1 seed · eliminated</td></tr>
           <tr><td>Spread</td><td>Betting line: how many points the favorite is expected to win by</td></tr>
-          <tr><td>SOV / SOS</td><td>Strength of victory / of schedule: the combined record of teams beaten / played (NFL tiebreakers)</td></tr>
+          <tr><td>ML</td><td>Moneyline: the payout on a $100 bet (+) or the stake to win $100 (−)</td></tr>
+          <tr><td>O/U</td><td>Over/under: the betting total for both teams’ combined points</td></tr>
           <tr><td>Wk</td><td>Week</td></tr>
         </tbody></table>
       </div>
@@ -449,6 +463,13 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <div class="ctrl"><div class="seg" id="rz-v"></div><label>Owner <select id="rz-o"></select></label><label>Min opps <select id="rz-min"></select></label></div>
     <div class="scroll sticky"><table id="rz-pt"></table></div>
     <p class="note" id="rz-n">Red zone: nflverse play-by-play, regular season. Excludes two-point tries and sacks; penalties that wipe out a play don't count.</p>
+  </section>
+  <section id="scores">
+    <h2>NFL scores</h2>
+    <p class="lede">Every regular-season game, in kickoff order. Scores update live while games are on. Lines are the pregame betting lines: the spread, the over/under (O/U) and each team’s moneyline (ML).</p>
+    <div class="ctrl"><label>Week <select id="sb-w"></select></label><label>Team <select id="sb-t"></select></label><span class="fig-l" id="sb-live"></span></div>
+    <div id="sb"></div>
+    <p class="note" id="sb-n"></p>
   </section>
   <section id="nfl">
     <h2>NFL playoff race</h2>
@@ -1046,12 +1067,64 @@ if(NF){
   if(location.hash==='#nfl')startNF();window.addEventListener('hashchange',()=>{if(location.hash==='#nfl')startNF();});
   drawNFL();}
 
+/* ---- NFL scoreboard ---- */
+if(D.nfl&&D.nfl.games[0]?.length>7){
+  const SG=D.nfl.games.map((g,i)=>({i,w:g[0],a:g[1],h:g[2],as:g[3],hs:g[4],sp:g[5],tot:g[6],day:g[7],tm:g[8],aml:g[9],hml:g[10],neu:g[11],ot:g[12],id:g[13]}));
+  const LIVE={};let sbTimer=null;
+  const rec={};for(const g of SG)if(g.hs!=null){for(const [t,me,op] of [[g.h,g.hs,g.as],[g.a,g.as,g.hs]]){const r=rec[t]||(rec[t]=[0,0,0]);r[me>op?0:me<op?1:2]++;}}
+  const curW=(SG.find(g=>g.hs==null)||SG.at(-1)).w;
+  const ml=v=>v==null?'–':(v>0?'+':'−')+Math.abs(Math.round(v));
+  const spTxt=g=>g.sp==null?null:g.sp===0?'Pick’em':`${g.sp>0?g.h:g.a} −${Math.abs(g.sp)}`;
+  const kick=g=>{if(!g.tm)return 'TBD';const [H,M]=g.tm.split(':').map(Number);return `${(H+11)%12+1}:${String(M).padStart(2,'0')} ${H<12?'AM':'PM'} ET`;};
+  const dayTxt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  opts($('#sb-w'),[...[...new Set(SG.map(g=>g.w))].map(w=>[String(w),`Week ${w}`]),['all','All weeks']],String(curW));
+  opts($('#sb-t'),[['All','All teams'],...[...new Set(SG.flatMap(g=>[g.a,g.h]))].sort().map(t=>[t,t])],'All');
+  function drawScores(){
+    const w=$('#sb-w').value,t=$('#sb-t').value;
+    let gs=SG.filter(g=>(w==='all'||g.w===+w)&&(t==='All'||g.a===t||g.h===t));
+    gs.sort((x,y)=>(x.day+x.tm).localeCompare(y.day+y.tm)||x.h.localeCompare(y.h));
+    let html='',last='';
+    if(!gs.length)html=`<p class="lede">${t!=='All'?`${esc(t)} has a bye in Week ${esc(w)}.`:'No games.'}</p>`;
+    for(const g of gs){const L=LIVE[g.id]||LIVE[g.w+g.a+g.h];
+      const head=w==='all'?`Week ${g.w} · ${dayTxt(g.day)}`:dayTxt(g.day);
+      if(head!==last){html+=(last?'</div>':'')+`<h3 class="sbday">${head}</h3><div class="sbg">`;last=head;}
+      const as=L?L.as:g.as,hs=L?L.hs:g.hs,state=L?L.state:(g.hs!=null?'post':'pre');
+      const fin=state==='post',on=state==='in';
+      const st=on?`<span><span class="dot live"></span><b>${esc(L.detail)}</b></span><span>${esc(L.down||'')}</span>`
+        :fin?`<span><b>Final${(L?L.ot:g.ot)?'/OT':''}</b></span><span>${kick(g)}</span>`
+        :`<span><b>${kick(g)}</b></span><span>${g.neu?'Neutral site':''}</span>`;
+      const row=(tm,ha,sc,op)=>{const r=rec[tm]||[0,0,0];const res=fin&&sc!=null&&op!=null?(sc<op?' lose':''):'';
+        return `<div class="sbr${res}"><span class="ha">${ha}</span><span>${nfT(tm)}${L&&L.pos===tm&&on?'<span class="pos" title="Has the ball">🏈</span>':''}<span class="rec">${r[0]}–${r[1]}${r[2]?'–'+r[2]:''}</span></span><span class="sc">${sc==null?'':sc}</span></div>`;};
+      const sp=spTxt(g)||(L&&L.spread)||null,ou=g.tot??(L&&L.ou),am=g.aml??(L&&L.aml),hm=g.hml??(L&&L.hml);
+      html+=`<div class="sbc${on?' live':''}"><div class="st">${st}</div>${row(g.a,'Away',as,hs)}${row(g.h,g.neu?'Home*':'Home',hs,as)}<div class="ln"><span>Spread ${sp?esc(sp):'–'}</span><span>O/U ${ou??'–'}</span><span>ML ${esc(g.a)} ${ml(am)} · ${esc(g.h)} ${ml(hm)}</span></div></div>`;}
+    if(last)html+='</div>';
+    $('#sb').innerHTML=html;
+    const anyLive=Object.values(LIVE).some(x=>x.state==='in');
+    $('#sb-live').innerHTML=anyLive?'<span class="dot live"></span>Live':'';
+    $('#sb-n').textContent=`Kickoff times are US Eastern. Records are current. Schedule, final scores and pregame lines: nflverse${D.nfl.pulled?`, updated ${new Date(D.nfl.pulled).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}; live scores: ESPN, checked every 30 seconds while a game is on. Lines move until kickoff, so games not yet played show the latest posted line. Spread = favorite and points; Home* = designated home team at a neutral site.`;}
+  async function sbPoll(){const w=$('#sb-w').value==='all'?curW:+$('#sb-w').value;
+    try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${S.season||2026}`,{credentials:'omit'});if(!r.ok)return;const j=await r.json();
+      for(const e of j.events||[]){const c=e.competitions?.[0];if(!c)continue;const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)continue;
+        const st=c.status?.type||{},o=c.odds?.[0]||{},pid=c.situation?.possession;
+        const v={state:st.state,detail:st.shortDetail||'',ot:/OT/.test(st.shortDetail||''),as:st.state==='pre'?null:+A.score,hs:st.state==='pre'?null:+H.score,
+          pos:pid?(pid===H.team.id?H.team.abbreviation:pid===A.team.id?A.team.abbreviation:null):null,down:c.situation?.downDistanceText||'',
+          spread:o.details||null,ou:o.overUnder??null,aml:o.awayTeamOdds?.moneyLine??null,hml:o.homeTeamOdds?.moneyLine??null};
+        LIVE[e.id]=v;LIVE[w+A.team.abbreviation+H.team.abbreviation]=v;}
+      drawScores();
+      const live=Object.values(LIVE).some(x=>x.state==='in');clearTimeout(sbTimer);if(live&&location.hash==='#scores')sbTimer=setTimeout(sbPoll,30000);
+    }catch(e){}}
+  $('#sb-w').onchange=()=>{drawScores();sbPoll();};$('#sb-t').onchange=drawScores;
+  drawScores();
+  const go=()=>{if(location.hash==='#scores')sbPoll();};go();window.addEventListener('hashchange',go);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)go();});
+}
+
 
 /* ---- home ---- */
 {const lw=weeks.filter(w=>w<=S.regWeeks).at(-1)||0,up=D.live?.pulled||D.pulled;
  $('#h-stat').textContent=`${M.length} managers · ${S.regWeeks}-week regular season · top ${S.playoffTeams} make the playoffs · results through Week ${D.throughWeek||lw}`;
  $('#h-upd').textContent=up?`Last update: ${new Date(up).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'';}
-const views=['home','live','standings','playoffs','insights','swap','trades','leaders','players','points','positions','nfl'];
+const views=['home','live','standings','playoffs','insights','swap','trades','leaders','players','points','positions','scores','nfl'];
 function route(){if(['weekly','cumulative'].includes(location.hash.slice(1))){history.replaceState(null,'','#points');}const hv=location.hash.slice(1),v=views.includes(hv)?hv:hv.startsWith('h-')?'home':'home';
   document.querySelector('header.top').hidden=v==='home';
   if(hv.startsWith('h-'))requestAnimationFrame(()=>document.getElementById(hv)?.scrollIntoView());

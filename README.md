@@ -25,7 +25,7 @@ GitHub may start scheduled runs a few minutes late on busy days. To update right
 
 | File | What it is |
 |---|---|
-| `index.html` | The site page: Home page, tabs, tables, charts, the live-score refresh, the playoff scenario calculator and the NFL tab |
+| `index.html` | The site page: Home page, tabs, tables, charts, the live-score refresh, the playoff scenario calculator, the NFL scores tab and the NFL playoff race tab |
 | `data.json` | What the page shows. Rebuilt by `update.py` on every run |
 | `store.json` | The full season record (source of truth). Only added to |
 | `espn_week.js` | Reads one week from ESPN (read-only; the league is public, so no sign-in) |
@@ -80,7 +80,17 @@ when it has been eliminated (ESPN's official clinch marks, saved with each updat
   than the losing margin. Each such starter gets 1.
 - Counted for every completed game, playoffs included, per stint and for the whole season.
 
-## NFL tab
+## NFL scores tab
+
+Every regular-season game for a chosen week (or all weeks), filterable by team, grouped by day in kickoff order (US Eastern).
+Each game shows away and home teams with current records, the score, and the pregame spread, over/under and moneylines.
+- **Schedule, final scores and lines:** nflverse `games.csv` (`gameday`, `gametime`, `away_moneyline`, `home_moneyline`,
+  `spread_line`, `total_line`, `location`, `overtime`, `espn`), refreshed with every site update.
+- **Live scores:** the page reads ESPN's public NFL scoreboard (`site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard`)
+  when the tab is opened and every 30 seconds while a game is in progress: quarter and clock, down and distance, and who has the
+  ball. If ESPN can't be reached, the nflverse scores are shown.
+
+## NFL playoff race tab
 
 - **Data:** the 2026 regular-season schedule, scores, betting spreads and divisions from nflverse (`nfl` in
   `data.json`, refreshed each run), and ESPN's official seeds and clinch marks (x, y, z, *, e).
