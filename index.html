@@ -142,6 +142,25 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .nfimp{width:100%;font-size:14px;margin-top:8px}
 .nfl-in{color:var(--good)}.nfl-out{color:var(--mute)}
 @media (max-width:760px){.nfseeds{grid-template-columns:repeat(4,minmax(0,1fr))}.nfdivs{grid-template-columns:1fr}}
+.home{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}
+.toc{position:sticky;top:64px;display:flex;flex-direction:column;gap:2px;font-size:14px;padding-top:6px}
+.toc a{color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}.toc a:hover{background:var(--soft)}
+.toc-h{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 8px 4px}.toc-h:first-child{margin-top:0}
+.hbody{max-width:860px}.hbody h3{scroll-margin-top:70px;margin-top:34px}
+.hwel{background:var(--hdr);color:var(--hdrink);border:1px solid var(--line);border-radius:14px;padding:22px 24px;scroll-margin-top:70px}
+.hwel h2{margin:4px 0 10px;font-size:28px}.hwel p{font-size:16px;line-height:1.55;margin:0 0 10px;max-width:70ch}
+.hstat{font-size:13.5px;color:var(--mute);margin-top:6px}
+.htabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.htabs a{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.htabs a:hover{border-color:var(--ink)}.htabs b{display:block;font:600 16px Outfit,sans-serif;margin-bottom:3px}.htabs span{font-size:14px;color:var(--mute);line-height:1.45}
+.hkey{width:100%;font-size:14.5px}.hkey td,.hkey th{text-align:left;vertical-align:top;padding:7px 10px}.hkey td:first-child{white-space:nowrap;font-weight:600;width:1%}
+.hgl td:first-child{min-width:150px}
+.hdl dt{font-weight:700;margin-top:14px}.hdl dd{margin:3px 0 0;line-height:1.55;font-size:15px;max-width:75ch}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px}
+.sw-g{background:color-mix(in srgb,var(--good) 30%,transparent)}.sw-r{background:color-mix(in srgb,var(--bad) 30%,transparent)}.sw-o{outline:2px solid var(--ink);outline-offset:-2px}
+.sw-gb{border:2px solid var(--good)}.sw-rb{border:2px solid var(--bad)}
+.homebtn{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:860px){.home{grid-template-columns:1fr}.toc{position:static;flex-direction:row;flex-wrap:wrap}.toc-h{width:100%}.htabs{grid-template-columns:1fr}}
 .tavg{margin-top:10px;font-size:14px;table-layout:fixed;width:100%}.tavg th:nth-child(1){width:32%}.tavg th:nth-child(2){width:24%}.ir{color:var(--bad)}.ir small{color:inherit}
 .grid8 td{text-align:center}
 .grid8 tfoot td{border-top:2px solid var(--ink);padding-top:8px;vertical-align:top}
@@ -192,6 +211,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   <div class="live" id="livebar" hidden></div>
 </header>
 <nav id="nav" aria-label="Sections">
+  <a href="#home" class="homebtn" aria-label="Home"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> Home</a><span class="sep"></span>
   <a href="#live">Live</a><a href="#standings">Standings</a><a href="#playoffs">Playoffs</a><a href="#swap">Schedule swap</a><a href="#trades">Trades &amp; pickups</a><a href="#insights">Insights</a>
   <span class="sep"></span>
   <a href="#leaders">Stat leaders</a><a href="#players">Players</a><a href="#positions">Positions</a><a href="#points">Points</a>
@@ -199,6 +219,120 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   <a href="#nfl">NFL</a>
 </nav>
 <main class="band">
+  <section id="home">
+    <div class="home">
+      <aside class="toc" aria-label="On this page">
+        <div class="toc-h">On this page</div>
+        <a href="#h-welcome">Welcome</a><a href="#h-tabs">What’s in each tab</a><a href="#h-colors">Colors</a><a href="#h-updates">When it updates</a><a href="#h-how">How the numbers work</a><a href="#h-sources">Data sources</a><a href="#h-glossary">Glossary</a>
+        <div class="toc-h">Go to a tab</div>
+        <a href="#live">Live</a><a href="#standings">Standings</a><a href="#playoffs">Playoffs</a><a href="#swap">Schedule swap</a><a href="#trades">Trades &amp; pickups</a><a href="#insights">Insights</a><a href="#leaders">Stat leaders</a><a href="#players">Players</a><a href="#positions">Positions</a><a href="#points">Points</a><a href="#nfl">NFL</a>
+      </aside>
+      <div class="hbody">
+        <div id="h-welcome" class="hwel">
+          <div class="league">Weeding Crashers · 2026</div>
+          <h2>Welcome to the Weeding Crashers fantasy football season 2026</h2>
+          <p>This page was designed to keep the whole league in one place: who’s winning, who’s lucky, who made the best trades, who’s still alive for the playoffs, and who’s headed for the beer mile. It updates itself from ESPN throughout the week and every few minutes on game days, so there’s nothing to refresh by hand.</p>
+          <p>On this page, you can find live scores, standings and playoff brackets, a playoff scenario calculator, every trade and pickup with what it was worth, deeper stats on luck, consistency and lineup decisions, player-by-player value (including the red zone), and an NFL playoff race tab for keeping an eye on whose players might rest in Week 18.</p>
+          <p>Use the tabs along the top, or the guide below. The Home button always brings you back here. Enjoy!</p>
+          <div class="hstat" id="h-stat"></div>
+        </div>
+
+        <h3 id="h-tabs">What’s in each tab</h3>
+        <div class="htabs">
+          <a href="#live"><b>Live</b><span>This week’s matchups and every lineup, with points so far, projections and game status. Scores refresh about once a minute while the page is open.</span></a>
+          <a href="#standings"><b>Standings</b><span>Records, points for and against, and every team stat, with Overall / Regular season / Playoffs views. Click a column to sort; hover a heading for its definition.</span></a>
+          <a href="#playoffs"><b>Playoffs</b><span>The playoff table with ESPN’s playoff odds, the championship and consolation brackets (8th place runs the beer mile), and the playoff scenario calculator.</span></a>
+          <a href="#swap"><b>Schedule swap</b><span>Every manager’s scores played against every other manager’s schedule, plus each schedule’s average wins: a reverse strength of schedule.</span></a>
+          <a href="#trades"><b>Trades &amp; pickups</b><span>Every trade with what each side gained, players’ averages before and after, and the best waiver and free-agent pickups.</span></a>
+          <a href="#insights"><b>Insights</b><span>All-play records, luck, volatility and the full set of numbers behind them.</span></a>
+          <a href="#leaders"><b>Stat leaders</b><span>Bar charts for any team stat, with what each one means.</span></a>
+          <a href="#players"><b>Players</b><span>The most valuable players by average points, one row per stint on a roster or for the whole season, with red-zone chances, touchdowns, wins swung and losses on the bench. Searchable.</span></a>
+          <a href="#positions"><b>Positions</b><span>Where each team’s points come from by position, snap counts, and red-zone opportunities by manager and by player.</span></a>
+          <a href="#points"><b>Points</b><span>Weekly and cumulative points for and against, charted.</span></a>
+          <a href="#nfl"><b>NFL</b><span>NFL standings by conference, playoff chances, a playoff calculator, and a “pick the winners” what-if for the rest of the season.</span></a>
+        </div>
+
+        <h3 id="h-colors">Colors</h3>
+        <table class="hkey"><tbody>
+          <tr><td><span class="ir">Red name</span></td><td>Player is on injured reserve (from ESPN).</td></tr>
+          <tr><td><span class="nfl-in">Green name</span></td><td>Player’s NFL team has clinched a playoff spot (ESPN’s official marks).</td></tr>
+          <tr><td><span class="nfl-out">Gray name</span></td><td>Player’s NFL team has been eliminated from the playoffs.</td></tr>
+          <tr><td><span class="sw sw-g"></span> / <span class="sw sw-r"></span> shading</td><td>In tables like Schedule swap: greener is better, redder is worse.</td></tr>
+          <tr><td><span class="sw sw-o"></span> outlined cell</td><td>Schedule swap: a manager’s real record.</td></tr>
+          <tr><td>Green / orange path</td><td>Playoff scenarios: green paths need only the right results; orange paths also need a points condition.</td></tr>
+          <tr><td><span class="sw sw-gb"></span> green box / <span class="sw sw-rb"></span> red box</td><td>Brackets: the champion, and 8th place (the beer mile).</td></tr>
+          <tr><td>Dots on the Live tab</td><td>Player’s game hasn’t started, is in progress, or is finished.</td></tr>
+        </tbody></table>
+
+        <h3 id="h-updates">When it updates</h3>
+        <table class="hkey"><thead><tr><th class="l">What</th><th class="l">How often</th></tr></thead><tbody>
+          <tr><td>Live tab scores and lineups</td><td>About once a minute while the page is open, straight from ESPN.</td></tr>
+          <tr><td>Everything else from ESPN (results, stats, rosters, trades, playoff odds, injuries)</td><td>Every 15 minutes during game windows (Thursday and Monday nights, Saturday and Sunday from noon, all Eastern), and every 3 hours otherwise. A week is locked in once ESPN marks all its games final.</td></tr>
+          <tr><td>Red-zone stats and snap counts</td><td>Once a week, after nflverse publishes the week’s play-by-play (usually within a day or two of the last game).</td></tr>
+          <tr><td>NFL schedule, scores and betting lines</td><td>With each update, from nflverse.</td></tr>
+          <tr><td>NFL clinch and elimination marks</td><td>With each update, from ESPN.</td></tr>
+        </tbody></table>
+        <p class="note" id="h-upd"></p>
+        <p class="note">Each update is checked before it’s published: every team’s starters must add up to ESPN’s score, all teams and games must be present, and so on. If anything looks wrong, nothing is published and the site stays as it was.</p>
+
+        <h3 id="h-how">How the numbers work</h3>
+        <dl class="hdl">
+          <dt>All-play record and luck</dt><dd>All-play is your record if you had played every other team every week. Expected wins = your all-play win rate × games played. Luck = actual wins − expected wins: positive means you won more than your scores deserved.</dd>
+          <dt>Points left on the bench and utilization</dt><dd>Each week, the best lineup you could have set from your roster is compared with what you started. Utilization = points started ÷ best possible points.</dd>
+          <dt>Waiver, Trade in and Trade gain</dt><dd>Waiver counts points from starters you picked up. Trade in counts points from starters you got in trades. Trade gain compares each week’s actual starters with the lineup you’d have set without the trade.</dd>
+          <dt>Schedule swap and average wins</dt><dd>Your real weekly scores are played against another manager’s opponents. A column’s average wins is what the typical manager would have gone with that schedule; higher means easier.</dd>
+          <dt>Red-zone opportunities and RZ TD%</dt><dd>From NFL play-by-play: carries, targets and pass attempts on plays that start inside the opponent’s 10 or 20 (two-point tries and sacks excluded). RZ TD% = rushing, receiving and passing TDs ÷ those opportunities.</dd>
+          <dt>Stints</dt><dd>A stint is a run of consecutive weeks on one fantasy roster. A player traded or dropped and picked up has a stint for each team. Weeks as a free agent aren’t counted.</dd>
+          <dt>Wins swung and losses on the bench</dt><dd>Wins swung: wins a player decided, meaning his points minus his replacement’s were more than the winning margin. The replacement is the best bench player who could fill his slot, or a typical bench score at the position. Losses on the bench: losses a benched teammate would have turned into wins by starting instead. Each counts 1 per game, and several starters can share one game.</dd>
+          <dt>Playoff scenario paths</dt><dd>Every remaining fantasy game can be a win, a loss or a tie, so the calculator checks every possible set of results and lists the ones that get the chosen managers in. Ties in wins go to total points, so some paths also need one team to outscore another by a set amount.</dd>
+          <dt>Playoff chances (fantasy)</dt><dd>The rest of the regular season is simulated 20,000 times. <b>Assumption:</b> each team’s weekly score follows a normal (bell-curve) distribution with its own season average and spread, independent from week to week and from other teams. A team with fewer than 4 games uses the league-wide spread. The simulation doesn’t know about injuries, byes or lineup changes. ESPN’s own estimate is shown alongside.</dd>
+          <dt>Playoff chances (NFL)</dt><dd>The rest of the NFL season is simulated 10,000 times. <b>Assumption:</b> each game’s margin follows a normal distribution centered on the betting spread when one is posted (otherwise a rating from point differential, plus 1.5 points for home field), with a spread of ±13.5 points; games are independent. Ties in the standings use the NFL’s tiebreakers in order, with the last points-based steps approximated by net points.</dd>
+          <dt>Under 0.1% and over 99.9%</dt><dd>A team that can still go either way is never shown as exactly 0% or 100%. Exact 0% and 100% are used only once something is mathematically settled.</dd>
+        </dl>
+
+        <h3 id="h-sources">Data sources</h3>
+        <table class="hkey"><thead><tr><th class="l">Source</th><th class="l">What it provides</th></tr></thead><tbody>
+          <tr><td>ESPN Fantasy (league 733858481)</td><td>Scores, lineups, rosters, projections, stats, pickups, injuries and playoff odds. The league is public, so no sign-in is used.</td></tr>
+          <tr><td>ESPN NFL standings</td><td>Official NFL seeds and clinched / eliminated marks.</td></tr>
+          <tr><td><a href="https://github.com/nflverse" target="_blank" rel="noopener">nflverse</a></td><td>NFL play-by-play (red zone), snap counts, player IDs, and the NFL schedule, scores, betting lines and divisions.</td></tr>
+          <tr><td>The league’s own trade list</td><td>The 2026 trades (ESPN’s trade history needs a sign-in; the trade deadline has passed, so the list is final).</td></tr>
+        </tbody></table>
+
+        <h3 id="h-glossary">Glossary</h3>
+        <table class="hkey hgl"><tbody>
+          <tr><td>PF / PA</td><td>Points for / points against</td></tr>
+          <tr><td>W–L–T</td><td>Wins, losses, ties</td></tr>
+          <tr><td>Avg PF / Avg PA</td><td>Average points for / against per completed game</td></tr>
+          <tr><td>QB, RB, WR, TE</td><td>Quarterback, running back, wide receiver, tight end</td></tr>
+          <tr><td>FLEX</td><td>Lineup slot that takes an RB, WR or TE</td></tr>
+          <tr><td>D/ST</td><td>Team defense / special teams</td></tr>
+          <tr><td>K</td><td>Kicker</td></tr>
+          <tr><td>IR</td><td>Injured reserve</td></tr>
+          <tr><td>FA</td><td>Free agent (on no fantasy roster)</td></tr>
+          <tr><td>TD, INT, FUM, REC</td><td>Touchdowns, interceptions thrown, fumbles lost, receptions</td></tr>
+          <tr><td>FGM, FGA, XPM</td><td>Field goals made, field goals attempted, extra points made</td></tr>
+          <tr><td>Def INT, Sacks</td><td>Interceptions and sacks by your defense</td></tr>
+          <tr><td>Bench</td><td>Points left on the bench</td></tr>
+          <tr><td>Util</td><td>Utilization: points started ÷ best possible points</td></tr>
+          <tr><td>Volatility</td><td>Spread of weekly scores ÷ average score; higher = more boom-or-bust</td></tr>
+          <tr><td>Luck</td><td>Actual wins − expected wins from all-play</td></tr>
+          <tr><td>Opps</td><td>Red-zone opportunities: carries + targets + pass attempts</td></tr>
+          <tr><td>RZ10 / RZ20 TD%</td><td>Touchdowns ÷ opportunities inside the 10 / the 20</td></tr>
+          <tr><td>G</td><td>Games played</td></tr>
+          <tr><td>Stint</td><td>Consecutive weeks on one fantasy roster</td></tr>
+          <tr><td>Weekly scoring title</td><td>Highest score of the week across the league</td></tr>
+          <tr><td>Wins swung</td><td>Wins a player decided</td></tr>
+          <tr><td>Losses on the bench</td><td>Losses a benched teammate would have won</td></tr>
+          <tr><td>Playoff %</td><td>Chance of making the playoffs</td></tr>
+          <tr><td>AFC / NFC</td><td>The NFL’s two conferences</td></tr>
+          <tr><td>x · y · z · * · e</td><td>NFL marks: clinched playoffs · division · first-round bye · #1 seed · eliminated</td></tr>
+          <tr><td>Spread</td><td>Betting line: how many points the favorite is expected to win by</td></tr>
+          <tr><td>SOV / SOS</td><td>Strength of victory / of schedule: the combined record of teams beaten / played (NFL tiebreakers)</td></tr>
+          <tr><td>Wk</td><td>Week</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
   <section id="live">
     <h2 id="lv-h">Live scores</h2>
     <p class="lede" id="lv-l">This week's matchups with every lineup, points so far and ESPN's projections.</p>
@@ -894,8 +1028,14 @@ if(NF){
   if(location.hash==='#nfl')startNF();window.addEventListener('hashchange',()=>{if(location.hash==='#nfl')startNF();});
   drawNFL();}
 
-const views=['live','standings','playoffs','insights','swap','trades','leaders','players','points','positions','nfl'];
-function route(){if(['weekly','cumulative'].includes(location.hash.slice(1))){history.replaceState(null,'','#points');}const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'standings';
+
+/* ---- home ---- */
+{const lw=weeks.filter(w=>w<=S.regWeeks).at(-1)||0,up=D.live?.pulled||D.pulled;
+ $('#h-stat').textContent=`${M.length} managers · ${S.regWeeks}-week regular season · top ${S.playoffTeams} make the playoffs · results through Week ${D.throughWeek||lw}`;
+ $('#h-upd').textContent=up?`Last update: ${new Date(up).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'';}
+const views=['home','live','standings','playoffs','insights','swap','trades','leaders','players','points','positions','nfl'];
+function route(){if(['weekly','cumulative'].includes(location.hash.slice(1))){history.replaceState(null,'','#points');}const hv=location.hash.slice(1),v=views.includes(hv)?hv:hv.startsWith('h-')?'home':'home';
+  document.querySelector('header.top').hidden=v==='home';
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   requestAnimationFrame(()=>{st.wkChart.draw();drawPie();pw.draw();sn.draw();});}
