@@ -43,7 +43,7 @@ main section{display:none}
 main section.on{display:block}
 h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
 h3{font-size:19px;margin:28px 0 8px}
-.lede{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.lede{color:var(--mute);margin:0 0 16px}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px}
 .ctrl label{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
 select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 30px 8px 10px;min-height:44px}
@@ -66,7 +66,7 @@ tbody tr:hover td{background:var(--soft)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
 .tag.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .tag.out{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
-.note{font-size:13px;color:var(--mute);margin:10px 0 0;max-width:80ch}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .fig{position:relative;min-height:380px;margin-top:6px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 svg text{font:12px Inter,sans-serif;fill:var(--mute)}
@@ -144,18 +144,19 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 @media (max-width:760px){.nfseeds{grid-template-columns:repeat(4,minmax(0,1fr))}.nfdivs{grid-template-columns:1fr}}
 .home{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}
 .toc{position:sticky;top:64px;display:flex;flex-direction:column;gap:2px;font-size:14px;padding-top:6px}
-.toc a{color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}.toc a:hover{background:var(--soft)}
+.toc a{color:var(--ink);text-decoration:none;padding:4px 8px 4px 20px;border-radius:6px}.toc a:hover{background:var(--soft)}
 .toc-h{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 8px 4px}.toc-h:first-child{margin-top:0}
-.hbody{max-width:860px}.hbody h3{scroll-margin-top:70px;margin-top:34px}
+.hbody{min-width:0}.hbody h3{scroll-margin-top:70px;margin-top:34px}
 .hwel{background:var(--hdr);color:var(--hdrink);border:1px solid var(--line);border-radius:14px;padding:22px 24px;scroll-margin-top:70px}
-.hwel h2{margin:4px 0 10px;font-size:28px}.hwel p{font-size:16px;line-height:1.55;margin:0 0 10px;max-width:70ch}
+.hwel h2{margin:4px 0 10px;font-size:28px}.hwel p{font-size:16px;line-height:1.55;margin:0 0 10px}
 .hstat{font-size:13.5px;color:var(--mute);margin-top:6px}
 .htabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .htabs a{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .htabs a:hover{border-color:var(--ink)}.htabs b{display:block;font:600 16px Outfit,sans-serif;margin-bottom:3px}.htabs span{font-size:14px;color:var(--mute);line-height:1.45}
 .hkey{width:100%;font-size:14.5px}.hkey td,.hkey th{text-align:left;vertical-align:top;padding:7px 10px}.hkey td:first-child{white-space:nowrap;font-weight:600;width:1%}
 .hgl td:first-child{min-width:150px}
-.hdl dt{font-weight:700;margin-top:14px}.hdl dd{margin:3px 0 0;line-height:1.55;font-size:15px;max-width:75ch}
+.hsub{margin:16px 0 4px;font:600 15px Outfit,sans-serif;color:var(--mute)}
+.hdl dt{font-weight:700;margin-top:14px}.hdl dd{margin:3px 0 0;line-height:1.55;font-size:15px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px}
 .sw-g{background:color-mix(in srgb,var(--good) 30%,transparent)}.sw-r{background:color-mix(in srgb,var(--bad) 30%,transparent)}.sw-o{outline:2px solid var(--ink);outline-offset:-2px}
 .sw-gb{border:2px solid var(--good)}.sw-rb{border:2px solid var(--bad)}
@@ -190,7 +191,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .lvt td.pl small{color:var(--mute);font-size:12px}
 .lvt tr.bn td{color:var(--mute)}
 .dot{display:inline-block;flex:none;width:8px;height:8px;min-width:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.dot.live{background:var(--acc)}.dot.done{background:var(--mute)}.dot.pre{background:transparent;border:1.5px solid var(--mute)}.dot.bye{background:var(--line)}
+.dot.live{background:var(--acc);padding:0;margin:0 6px 0 0;border:0}.dot.done{background:var(--mute)}.dot.pre{background:transparent;border:1.5px solid var(--mute)}.dot.bye{background:var(--line)}
 @media(max-width:700px){.lvt{grid-template-columns:minmax(0,1fr)}}
 th.tip-h{position:relative}
 th .tt{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:4;width:max-content;max-width:260px;white-space:normal;text-align:left;font:400 13px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
@@ -223,8 +224,8 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <div class="home">
       <aside class="toc" aria-label="On this page">
         <div class="toc-h">On this page</div>
-        <a href="#h-welcome">Welcome</a><a href="#h-tabs">What’s in each tab</a><a href="#h-colors">Colors</a><a href="#h-updates">When it updates</a><a href="#h-how">How the numbers work</a><a href="#h-sources">Data sources</a><a href="#h-glossary">Glossary</a>
-        <div class="toc-h">Go to a tab</div>
+        <a href="#h-welcome">Welcome</a><a href="#h-tabs">What’s in each tab</a><a href="#h-updates">When it updates</a><a href="#h-how">How the numbers work</a><a href="#h-sources">Data sources</a><a href="#h-legend">Legend</a>
+        <div class="toc-h">Pages</div>
         <a href="#live">Live</a><a href="#standings">Standings</a><a href="#playoffs">Playoffs</a><a href="#swap">Schedule swap</a><a href="#trades">Trades &amp; pickups</a><a href="#insights">Insights</a><a href="#leaders">Stat leaders</a><a href="#players">Players</a><a href="#positions">Positions</a><a href="#points">Points</a><a href="#nfl">NFL</a>
       </aside>
       <div class="hbody">
@@ -232,7 +233,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <div class="league">Weeding Crashers · 2026</div>
           <h2>Welcome to the Weeding Crashers fantasy football season 2026</h2>
           <p>This page was designed to keep the whole league in one place: who’s winning, who’s lucky, who made the best trades, who’s still alive for the playoffs, and who’s headed for the beer mile. It updates itself from ESPN throughout the week and every few minutes on game days, so there’s nothing to refresh by hand.</p>
-          <p>On this page, you can find live scores, standings and playoff brackets, a playoff scenario calculator, every trade and pickup with what it was worth, deeper stats on luck, consistency and lineup decisions, player-by-player value (including the red zone), and an NFL playoff race tab for keeping an eye on whose players might rest in Week 18.</p>
+          <p>On this page, you can find live scores, standings and playoff brackets, a playoff scenario calculator, every trade and pickup with what it was worth, deeper stats on luck, consistency and lineup decisions, player-by-player value (including the red zone), and an NFL playoff race tab.</p>
           <p>Use the tabs along the top, or the guide below. The Home button always brings you back here. Enjoy!</p>
           <div class="hstat" id="h-stat"></div>
         </div>
@@ -251,18 +252,6 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <a href="#points"><b>Points</b><span>Weekly and cumulative points for and against, charted.</span></a>
           <a href="#nfl"><b>NFL</b><span>NFL standings by conference, playoff chances, a playoff calculator, and a “pick the winners” what-if for the rest of the season.</span></a>
         </div>
-
-        <h3 id="h-colors">Colors</h3>
-        <table class="hkey"><tbody>
-          <tr><td><span class="ir">Red name</span></td><td>Player is on injured reserve (from ESPN).</td></tr>
-          <tr><td><span class="nfl-in">Green name</span></td><td>Player’s NFL team has clinched a playoff spot (ESPN’s official marks).</td></tr>
-          <tr><td><span class="nfl-out">Gray name</span></td><td>Player’s NFL team has been eliminated from the playoffs.</td></tr>
-          <tr><td><span class="sw sw-g"></span> / <span class="sw sw-r"></span> shading</td><td>In tables like Schedule swap: greener is better, redder is worse.</td></tr>
-          <tr><td><span class="sw sw-o"></span> outlined cell</td><td>Schedule swap: a manager’s real record.</td></tr>
-          <tr><td>Green / orange path</td><td>Playoff scenarios: green paths need only the right results; orange paths also need a points condition.</td></tr>
-          <tr><td><span class="sw sw-gb"></span> green box / <span class="sw sw-rb"></span> red box</td><td>Brackets: the champion, and 8th place (the beer mile).</td></tr>
-          <tr><td>Dots on the Live tab</td><td>Player’s game hasn’t started, is in progress, or is finished.</td></tr>
-        </tbody></table>
 
         <h3 id="h-updates">When it updates</h3>
         <table class="hkey"><thead><tr><th class="l">What</th><th class="l">How often</th></tr></thead><tbody>
@@ -298,7 +287,17 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <tr><td>The league’s own trade list</td><td>The 2026 trades (ESPN’s trade history needs a sign-in; the trade deadline has passed, so the list is final).</td></tr>
         </tbody></table>
 
-        <h3 id="h-glossary">Glossary</h3>
+        <h3 id="h-legend">Legend</h3>
+        <h4 class="hsub">Colors</h4>
+        <table class="hkey"><tbody>
+          <tr><td><span class="ir">Red name</span></td><td>Player is on injured reserve (from ESPN).</td></tr>
+          <tr><td><span class="nfl-in">Green name</span></td><td>Player’s NFL team has clinched a playoff spot (ESPN’s official marks).</td></tr>
+          <tr><td><span class="nfl-out">Gray name</span></td><td>Player’s NFL team has been eliminated from the playoffs.</td></tr>
+          <tr><td><span class="sw sw-g"></span> / <span class="sw sw-r"></span> shading</td><td>In tables like Schedule swap: greener is better, redder is worse.</td></tr>
+          <tr><td>Green / orange path</td><td>Playoff scenarios: green paths need only the right results; orange paths also need a points condition.</td></tr>
+          <tr><td><span class="dot pre"></span><span class="dot live"></span><span class="dot done"></span> Live tab dots</td><td>Player’s game hasn’t started, is in progress, or is finished.</td></tr>
+        </tbody></table>
+        <h4 class="hsub">Abbreviations and terms</h4>
         <table class="hkey hgl"><tbody>
           <tr><td>PF / PA</td><td>Points for / points against</td></tr>
           <tr><td>W–L–T</td><td>Wins, losses, ties</td></tr>
@@ -1036,6 +1035,7 @@ if(NF){
 const views=['home','live','standings','playoffs','insights','swap','trades','leaders','players','points','positions','nfl'];
 function route(){if(['weekly','cumulative'].includes(location.hash.slice(1))){history.replaceState(null,'','#points');}const hv=location.hash.slice(1),v=views.includes(hv)?hv:hv.startsWith('h-')?'home':'home';
   document.querySelector('header.top').hidden=v==='home';
+  if(hv.startsWith('h-'))requestAnimationFrame(()=>document.getElementById(hv)?.scrollIntoView());
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   requestAnimationFrame(()=>{st.wkChart.draw();drawPie();pw.draw();sn.draw();});}
