@@ -212,7 +212,29 @@ A failed check exits non-zero, the workflow stops, nothing is published, and Git
 
 ---
 
-## 10. New-season checklist
+## 10. Optional: next-season projections (not on the site yet)
+
+A table of each player's projected fantasy points for next season, built and tried in the private preview (December 2026, as a section under Players) and left off the live site for now. If it comes back, it should update itself.
+
+**The model** (code in the separate Projections project: `season_features.py`, `season_projections.py`, `data.py`, `config.py`):
+- Two gradient-boosted tree models (scikit-learn `HistGradientBoostingRegressor`): next-season points per game (trained on players who played, weighted by games played) and share of games played (everyone, so injuries and retirements count). Projection = 17 × points per game × share of games.
+- Features: this season so far (points, xFP, points over xFP, targets, carries, pass attempts, share of team points, EPA per play with minimum-play rules, games played, last 4 games), last season and two seasons ago (points per game, games, usage), age next Sept 1, NFL seasons played, draft round and pick, team Vegas implied total.
+- Settings (both models): learning rate 0.04, up to 500 trees with early stopping, 24 leaves per tree, at least 100 samples per leaf, L2 regularization 1.0, position as a categorical feature, random seed 0.
+- 80% points-per-game range from actual ÷ projected ratios in the last 3 seasons projected out of sample, by position and projection level.
+- Data: nflverse via `nflreadpy` (weekly player stats, schedules with betting lines, players, `ff_opportunity` for xFP), every season since 2012. League scoring (full PPR, 4-point passing TDs).
+- Backtest (targets 2021–2025, projected from late in the season before): average miss 50.5 points vs 60.5 for "this season's pace"; the 80% range held the actual 77% of the time. Not covered: rookies, offseason moves.
+
+**Table:** rank (overall and by position), player, position, NFL team, projected points, projected points per game with the 80% range, projected games, EPA per play (QB per dropback, RB per carry, WR/TE per target), age, years in the league, usage (QB pass attempts + carries per game, others carries + targets), xFP per game, team Vegas implied total. Filters: position, name search, top 50 / 100 / all. A caption names the model, features and data source; the settings and backtest go in the note under the table. The page reads it from its own file (`proj{SEASON}.json`: one row per player), separate from `data.json`.
+
+**Keeping it up to date on its own** (planned):
+1. Copy the four model files plus an export script (`projections/export_site.py`: runs the model and writes `proj{SEASON}.json`) into a `projections/` folder in the repo. Treat that copy as the main one, so the model isn't edited in two places.
+2. Add a separate job to the workflow, scheduled once a week on Tuesday morning (after Monday Night Football and nflverse's overnight stats update) plus a manual trigger. It installs `nflreadpy`, `scikit-learn`, `pandas` and `pyarrow`, runs the export (about 2–3 minutes, free for a public repo), commits the file only if it changed, and redeploys. Keep it apart from the live-score job so it never slows that down.
+3. Checks before committing: at least 300 players, every position present, the top 10 all with projections above 200 points, no blank names or teams. If a check or download fails, keep last week's file.
+4. During the offseason the job has nothing new to read, so the table keeps the final regular-season projections until games are played again.
+
+---
+
+## 11. New-season checklist
 
 1. Make the new league **public**; note its **league ID** and the **season** year.
 2. Create a new repository (or a new branch/folder) with Pages set to GitHub Actions; install the Claude GitHub App on it.
@@ -227,7 +249,7 @@ A failed check exits non-zero, the workflow stops, nothing is published, and Git
 
 ---
 
-## 11. Lessons from building it
+## 12. Lessons from building it
 
 - **Round once, at display time.** A value stored as 29.95 and rounded again showed 30.0 instead of 29.9. Likewise 99.9% once displayed as "100%".
 - **Test with games in every state:** before, during and after. Live scores first read the final-score field and showed 0.
