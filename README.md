@@ -110,7 +110,7 @@ Each game shows away and home teams with current records, the score, and the pre
   the Super Bowl in the middle. Before Week 18 ends it's "if the season ended today" (ESPN's current seeds). Wild Card:
   #2 hosts #7, #3 hosts #6, #4 hosts #5, #1 has a bye. The Divisional round is reseeded (#1 hosts the lowest remaining
   seed; the other two winners meet at the higher seed), conference championships are at the higher seed, and the Super
-  Bowl is at a neutral site. Results, kickoff times and spreads come from nflverse's playoff games (weeks 19–22,
+  Bowl is at a neutral site. Results, kickoff times and pregame lines (spread, over/under, moneylines) come from nflverse's playoff games (weeks 19–22,
   `post` in `data.json`), so the bracket fills in round by round through the Super Bowl. Slots not yet known say who
   goes there (e.g. "Lowest remaining seed").
 - Teams are shown in team colors (chosen for readability; lightened in dark mode).

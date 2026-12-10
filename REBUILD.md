@@ -165,7 +165,7 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 ### NFL playoff bracket
 
 - Seeds: ESPN's `playoffSeed` (1–7 per conference) when all 7 are present, otherwise the site's own tiebreaker ranking. `update.py` reads ESPN's NFL standings on every run (not only with fantasy weeks), so seeds keep updating after the fantasy season.
-- Games: nflverse `games.csv` rows with `game_type` WC / DIV / CON / SB (weeks 19–22), kept as `post` in `data.json`. A winner is the higher score once both scores are in.
+- Games: nflverse `games.csv` rows with `game_type` WC / DIV / CON / SB (weeks 19–22), kept as `post` in `data.json`. A winner is the higher score once both scores are in. Each game card also shows the pregame spread, O/U and moneylines, as on the scores tab.
 - Bracket rules: Wild Card #2–#7, #3–#6, #4–#5 (#1 bye); Divisional reseeded (#1 vs lowest remaining seed, other two at the higher seed); conference title at the higher seed; Super Bowl neutral. Unknown slots are labeled with who goes there.
 - Layout: seven columns (AFC Wild Card → AFC Championship → Super Bowl ← NFC Championship ← NFC Wild Card); under 900 px wide it stacks AFC, Super Bowl, NFC.
 - The scores tab adds the rounds to its week list; ESPN's scoreboard uses `seasontype=3` with weeks 1, 2, 3 and 5 (week 4 is the Pro Bowl).
