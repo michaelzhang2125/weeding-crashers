@@ -102,6 +102,15 @@
   }
   // ESPN's simulated playoff chances per team (0-1)
   try { const stn = await get('?view=mStandings'); out.odds = Object.fromEntries((stn.teams || []).map(t => [t.id, t.currentSimulationResults?.playoffPct ?? null])); } catch (e) { out.odds = null; }
+  // NFL clinch flags from ESPN (x playoffs, y division, z bye, * top seed, e eliminated) and current seeds
+  try {
+    const ns = await (await fetch(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON}`, { credentials: 'omit' })).json();
+    out.nflStatus = {};
+    for (const c of ns.children || []) for (const e of c.standings?.entries || []) {
+      const st = Object.fromEntries((e.stats || []).map(s => [s.name, s.displayValue ?? s.value]));
+      out.nflStatus[e.team.abbreviation] = [st.clincher || '', +st.playoffSeed || null];
+    }
+  } catch (e) { out.nflStatus = null; }
   // whole season's matchups (for the playoff scenario calculator): [week, homeTeamId, awayTeamId]
   out.schedule = (sch.schedule || []).filter(g => g.home?.teamId && g.away?.teamId).map(g => [g.matchupPeriodId, g.home.teamId, g.away.teamId]);
   // full rosters for this week (ownership stints and trade averages)
