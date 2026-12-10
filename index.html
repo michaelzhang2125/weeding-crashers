@@ -138,6 +138,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .nfg .at{color:var(--mute);font-size:12px}
 .nfg .sp{color:var(--mute);font-size:11.5px;min-width:44px;text-align:right}
 .nfg.done{opacity:.6}
+.sbkey{margin:4px 0 0;padding-left:20px}.sbx{margin-top:14px;font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:10px 14px}.sbx summary{cursor:pointer;font-weight:600;color:var(--ink)}.sbx p{margin:10px 0 4px}.sbkey li{margin:4px 0}
 .sbday{margin:22px 0 8px;font:600 14px Inter,sans-serif;color:var(--mute)}
 .sbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .sbc{border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -466,10 +467,19 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   </section>
   <section id="scores">
     <h2>NFL scores</h2>
-    <p class="lede">Every regular-season game, in kickoff order. Scores update live while games are on. Lines are the pregame betting lines: the spread, the over/under (O/U) and each team’s moneyline (ML).</p>
+    <p class="lede">Every regular-season game, in kickoff order, with live scores while games are on and the pregame betting lines.</p>
     <div class="ctrl"><label>Week <select id="sb-w"></select></label><label>Team <select id="sb-t"></select></label><span class="fig-l" id="sb-live"></span></div>
     <div id="sb"></div>
     <p class="note" id="sb-n"></p>
+    <details class="sbx">
+      <summary>How betting lines work</summary>
+      <p>The lines are the pregame betting lines set by sportsbooks (the “Vegas” lines), a good read on what the betting market expects:</p>
+      <ul class="sbkey">
+      <li><b>Spread</b>: how many points the favorite is expected to win by. “KC −2.5” means Kansas City is favored by 2.5 points, so a bet on Kansas City wins only if they win by 3 or more, and a bet on the other team wins if they win or lose by 2 or fewer.</li>
+      <li><b>O/U</b> (over/under): the expected combined score of both teams. Bettors pick whether the actual total will be over or under it; an O/U of 44.5 means the market expects about 44 or 45 points in all.</li>
+      <li><b>ML</b> (moneyline): a bet on who wins outright, ignoring the margin. A minus number is the favorite and shows how much you’d bet to win $100 (−150: bet $150 to win $100). A plus number is the underdog and shows how much a $100 bet wins (+130: win $130). The bigger the numbers, the more lopsided the game.</li>
+      </ul>
+    </details>
   </section>
   <section id="nfl">
     <h2>NFL playoff race</h2>
