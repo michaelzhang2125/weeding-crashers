@@ -1149,7 +1149,7 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
       <li><b>Wild Card round:</b> the #1 seed gets a bye. #2 hosts #7, #3 hosts #6 and #4 hosts #5.</li>
       <li><b>Divisional round:</b> the bracket is reseeded, so it isn’t fixed in advance. The #1 seed hosts the lowest remaining seed, and the other two winners play at the higher seed’s stadium.</li>
       <li><b>Conference championships:</b> the two Divisional winners in each conference meet at the higher seed’s stadium.</li>
-      <li><b>Super Bowl:</b> ${esc(SBI.name)}: the AFC and NFC champions meet at a neutral site${SBI.stadium?`, ${esc(SBI.stadium)}${SBI.city?` in ${esc(SBI.city)}`:''}`:''}${SBI.day?`, on ${new Date(SBI.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}`:''}. Seeds don’t matter; one team is named the home team.</li>
+      <li><b>${esc(SBI.name)}:</b> the AFC and NFC champions meet at a neutral site${SBI.stadium?`, ${esc(SBI.stadium)}${SBI.city?` in ${esc(SBI.city)}`:''}`:''}${SBI.day?`, on ${new Date(SBI.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}`:''}. Seeds don’t matter; one team is named the home team.</li>
       <li><b>Reading the bracket:</b> in each game the home team is listed second, with its seed (#) on the left. Losers are grayed out.</li>
     </ul>
     </details>`;}
