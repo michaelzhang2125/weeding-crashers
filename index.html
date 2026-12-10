@@ -196,7 +196,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 @media(max-width:700px){.lvt{grid-template-columns:minmax(0,1fr)}}
 th.tip-h{position:relative}
 th .tt{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:4;width:max-content;max-width:260px;white-space:normal;text-align:left;font:400 13px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
-th.tr .tt{left:auto;right:0}
+th.tr .tt,th.tip-h:nth-last-child(-n+3) .tt{left:auto;right:0}
 th.tip-h:hover .tt,th.tip-h:focus-within .tt{display:block}
 th.tip-h button{text-decoration:underline dotted color-mix(in srgb,var(--mute) 60%,transparent);text-underline-offset:3px}
 footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
@@ -407,7 +407,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   </section>
   <section id="players">
     <h2>Most valuable players</h2>
-    <p class="lede">The top 75 ownership stints by average fantasy points per game. A stint is a run of consecutive weeks on one fantasy roster, so a player who changed teams appears once for each team. All stats cover only that stint; switch to <b>Whole season</b> to combine each player's stints into one row. <b>Opps</b> = carries + targets + pass attempts from inside the opponent's 20- or 10-yard line.</p>
+    <p class="lede">The top 25 ownership stints by average fantasy points per game. A stint is a run of consecutive weeks on one fantasy roster, so a player who changed teams appears once for each team. All stats cover only that stint; switch to <b>Whole season</b> to combine each player's stints into one row. <b>Opps</b> = carries + targets + pass attempts from inside the opponent's 20- or 10-yard line.</p>
     <div class="ctrl"><div class="seg" id="pl-v"></div><label class="srch">Search <input type="search" id="pl-q" list="pl-names" placeholder="Player name" autocomplete="off" spellcheck="false"><datalist id="pl-names"></datalist></label><label>Position <select id="pl-p"></select></label><label>Owner <select id="pl-o"></select></label><label>Min games <select id="pl-g"></select></label><label><input type="checkbox" id="pl-c"> Current rosters only</label></div>
     <div class="scroll sticky"><table id="pl-t"></table></div>
     <p class="note" id="pl-n"></p>
@@ -753,12 +753,12 @@ function drawPlayers(){if(!ST){$('#pl-t').innerHTML='';$('#pl-n').textContent='P
     all=Object.values(by).map(a=>({...a,avg:a.g?a.pts/a.g:0}));}
   all=all.filter(r=>(pos==='All'||r.p===pos)&&(own==='All'||r.os.includes(own))&&(!cur||r.cur));
   all.sort((a,b)=>b.avg-a.avg);let k=0;for(const r of all)r.rk=r.g>=ming?++k:null;
-  let rows=q?all.filter(r=>r.n.toLowerCase().includes(q)):all.filter(r=>r.rk).slice(0,75);
+  let rows=q?all.filter(r=>r.n.toLowerCase().includes(q)):all.filter(r=>r.rk).slice(0,25);
   if(plSort!=='avg')rows.sort((a,b)=>(b[plSort]??-1)-(a[plSort]??-1)||b.avg-a.avg);
   const fv=(k,v)=>v==null?'<span class="fig-l">–</span>':k==='avg'||k==='pts'?f1(v):k==='ws'||k==='lb'?(v?v:'<span class="fig-l">0</span>'):v.toLocaleString('en-US');
   const wks=r=>r.w1===r.w2?`Wk ${r.w1}`:`Wks ${r.w1}–${r.w2}`;
   $('#pl-t').innerHTML=`<thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">NFL</th><th class="l">Owner</th><th class="l">Weeks</th>${PLC.map(([k,l,d])=>`<th class="tip-h"><button data-k="${k}" ${plSort===k?'data-on':''}>${l}</button><span class="tt" role="tooltip">${esc(d)}</span></th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.rk??'<span class="fig-l">–</span>'}</td><td class="l"><b>${pn(r.n)}</b></td><td class="l">${esc(r.p)}</td><td class="l">${esc(r.tm)}</td><td class="l">${plView==='season'?r.os.map(esc).join(' → '):esc(r.o)}</td><td class="l">${wks(r)}${r.cur?'':' <span class="fig-l">· gone</span>'}</td>${PLC.map(([k])=>`<td>${fv(k,r[k])}</td>`).join('')}</tr>`).join(''):`<tr><td class="l" colspan="16">${q?'No player matches \u201c'+esc($('#pl-q').value.trim())+'\u201d with these filters.':'No stints match these filters.'}</td></tr>`}</tbody>`;
-  $('#pl-n').textContent=(plView==='season'?'Whole season: each player\u2019s stints combined into one row (owners listed in order; a player on any matching owner\u2019s roster is included). ':'')+`# = rank by average points among ${plView==='season'?'players':'stints'} matching the filters. Completed weeks only, through Week ${ST.through}. \u201cGone\u201d = no longer on that roster. Points and TDs: ESPN; red-zone opportunities: nflverse play-by-play through Week ${ST.rzThrough}; – for kickers and defenses. Weeks a player spent as a free agent aren\u2019t counted. Wins swung and Losses on the bench count every completed game, playoffs included. Names in red are on injured reserve; green means the player’s NFL team has clinched a playoff spot, gray that it has been eliminated. A search looks through every stint, including ones outside the top 75 or under the minimum games (those show – for rank).`;}
+  $('#pl-n').textContent=(plView==='season'?'Whole season: each player\u2019s stints combined into one row (owners listed in order; a player on any matching owner\u2019s roster is included). ':'')+`# = rank by average points among ${plView==='season'?'players':'stints'} matching the filters. Completed weeks only, through Week ${ST.through}. \u201cGone\u201d = no longer on that roster. Points and TDs: ESPN; red-zone opportunities: nflverse play-by-play through Week ${ST.rzThrough}; – for kickers and defenses. Weeks a player spent as a free agent aren\u2019t counted. Wins swung and Losses on the bench count every completed game, playoffs included. Names in red are on injured reserve; green means the player’s NFL team has clinched a playoff spot, gray that it has been eliminated. A search looks through every stint, including ones outside the top 25 or under the minimum games (those show – for rank).`;}
 opts($('#pl-p'),[['All','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE'],['K','K'],['D/ST','D/ST']],'All');
 opts($('#pl-o'),[['All','Everyone'],...M.map(m=>[m,m])],'All');
 opts($('#pl-g'),[['1','1+'],['3','3+'],['5','5+'],['8','8+']],'3');
