@@ -125,10 +125,52 @@ def roster_weeks(store):
     return {int(w): wk['roster'] for w, wk in store['weeks'].items() if wk.get('final') and wk.get('roster')}
 
 
+ELIG = {'QB': {'QB'}, 'RB': {'RB'}, 'WR': {'WR'}, 'TE': {'TE'}, 'FLEX': {'RB', 'WR', 'TE'}, 'D/ST': {'D/ST'}, 'K': {'K'}}
+
+
+def swings(store):
+    """Per (week, team id, player): share of a win he swung, and share of a loss his benched alternative would have avoided.
+    Wins swung: in a win, a starter whose points minus his replacement's exceed the winning margin decided the game
+    (replacement = best bench player who could fill the slot, else a typical bench score at that position).
+    Each such win is worth 1, split equally among the starters who decided it.
+    Losses on the bench: in a loss, a starter outscored by a bench player who could have filled his slot,
+    by more than the losing margin. Each such loss is worth 1, split equally among those starters."""
+    weeks = {w: wk for w, wk in store['weeks'].items() if wk.get('final') and wk.get('roster')}
+    bench = defaultdict(list)
+    for wk in weeks.values():
+        for rows in wk['roster'].values():
+            for r in rows:
+                if r[2] == 'Bench' and r[4]: bench[r[1]].append(r[3])
+    repl = {p: sorted(v)[len(v) // 2] for p, v in bench.items() if v}
+    won, cost = defaultdict(float), defaultdict(float)
+    for w, wk in weeks.items():
+        for _, h, hs, a, as_ in wk['matchups']:
+            for tid, me, opp in ((str(h), hs, as_), (str(a), as_, hs)):
+                rows = wk['roster'].get(tid, [])
+                bn = [r for r in rows if r[2] == 'Bench']
+                starters = [r for r in rows if r[2] not in ('Bench', 'IR')]
+                if me > opp:
+                    hit = []
+                    for r in starters:
+                        el = ELIG.get(r[2], set())
+                        alts = [b[3] for b in bn if b[1] in el]
+                        alt = max(alts) if alts else max((repl.get(p, 0) for p in el), default=0)
+                        if r[3] - alt > me - opp: hit.append(r[0])
+                    for n in hit: won[(int(w), tid, n)] += 1 / len(hit)
+                elif me < opp:
+                    hit = []
+                    for r in starters:
+                        alts = [b[3] for b in bn if b[1] in ELIG.get(r[2], set())]
+                        if alts and max(alts) - r[3] > opp - me: hit.append(r[0])
+                    for n in hit: cost[(int(w), tid, n)] += 1 / len(hit)
+    return won, cost
+
+
 def stints(store):
     """Each player's ownership stints (consecutive completed weeks on one fantasy roster) with per-game averages."""
     RW = roster_weeks(store)
     if not RW: return None
+    SW, SC = swings(store)
     norm = lambda s: re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv|v)\b\.?', '', str(s).lower()))
     rzc = {(r[0], r[1]): r[2:12] for r in (store.get('rz') or {}).get('pw', []) if len(r) >= 12}
     rzw = (store.get('rz') or {}).get('through', 0)
@@ -153,7 +195,9 @@ def stints(store):
             out.append([name, pos, rows[-1][8], store['teamMap'][str(tid)], span[0], span[-1], g, starts,
                         round(pts / g, 2) if g else 0, round(pts, 2), o20, o10,
                         sum(r[6] for r in rows), sum(r[7] for r in rows), sum(r[5] for r in rows), int(span[-1] == last),
-                        zc if skill else None])
+                        zc if skill else None,
+                        round(sum(SW.get((w, str(tid), name), 0) for w in span), 3),
+                        round(sum(SC.get((w, str(tid), name), 0) for w in span), 3)])
             i = j + 1
     out.sort(key=lambda r: -r[8])
     return {'rows': out, 'through': last, 'rzThrough': rzw}
