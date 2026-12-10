@@ -33,6 +33,7 @@ GitHub may start scheduled runs a few minutes late on busy days. To update right
 | `scripts/update_site.mjs` | Picks which week(s) to pull, runs the two above |
 | `scripts/infer_trades.mjs` | Works out trades from public ESPN data (tested on 2026; planned for next season) |
 | `.github/workflows/update.yml` | The schedule and deploy steps |
+| `REBUILD.md` | Step-by-step guide to recreating the tracker for a new league or season |
 
 ## Playoff scenarios (Playoffs tab)
 
