@@ -50,6 +50,9 @@ Pick up to as many managers as there are playoff spots to see whether they can a
   picked makes it, and each path's chance is the share in which its results happen and everyone picked makes it, so
   the paths add up to the headline. A fixed random seed keeps the numbers the same between visits until the data
   changes. The simulation knows only season-long scoring, not injuries or lineup changes.
+- **Pick the winners:** pick results for any remaining regular-season game. The chances are re-simulated with those
+  results fixed, and the paths and clinched / eliminated labels only consider combinations that match the picks, so
+  paths can be listed earlier than the last 3 weeks once enough games are picked.
 - **ESPN's estimate:** with one manager picked, ESPN's own playoff chance is shown alongside (from ESPN's standings data,
   also used for the Playoff % column). ESPN doesn't publish its method, so the two won't always match.
 - **Statuses:** "clinched" and "eliminated" are exact, worked out from every possible set of results, not from the

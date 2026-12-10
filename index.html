@@ -241,7 +241,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
         <div class="htabs">
           <a href="#live"><b>Live</b><span>This week’s matchups and every lineup, with points so far, projections and game status. Scores refresh about once a minute while the page is open.</span></a>
           <a href="#standings"><b>Standings</b><span>Records, points for and against, and every team stat, with Overall / Regular season / Playoffs views. Click a column to sort; hover a heading for its definition.</span></a>
-          <a href="#playoffs"><b>Playoffs</b><span>The playoff table with ESPN’s playoff odds, the championship and consolation brackets (8th place runs the beer mile), and the playoff scenario calculator.</span></a>
+          <a href="#playoffs"><b>Playoffs</b><span>The playoff table with ESPN’s playoff odds, the championship and consolation brackets (8th place runs the beer mile), the playoff scenario calculator, and “pick the winners” for the rest of the regular season.</span></a>
           <a href="#swap"><b>Schedule swap</b><span>Every manager’s scores played against every other manager’s schedule, plus each schedule’s average wins: a reverse strength of schedule.</span></a>
           <a href="#trades"><b>Trades &amp; pickups</b><span>Every trade with what each side gained, players’ averages before and after, and the best waiver and free-agent pickups.</span></a>
           <a href="#insights"><b>Insights</b><span>All-play records, luck, volatility and the full set of numbers behind them.</span></a>
@@ -358,6 +358,10 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <p class="lede" id="sc-l">Pick up to four managers to see every way they could all make the playoffs. Each path lists the game results needed and, where teams finish tied in wins, how many points someone needs to outscore a rival by over the rest of the regular season (ties in wins go to total points).</p>
     <div class="scpick" id="sc-pick"></div>
     <div id="sc-out"></div>
+    <h3 id="sc-wh">Pick the winners</h3>
+    <p class="lede">Pick results for the rest of the regular season. The chances, paths and clinched / eliminated labels above update to match your picks.</p>
+    <div class="ctrl"><label>Week <select id="sc-wk"></select></label><button type="button" class="btn" id="sc-clear">Clear picks</button><span class="fig-l" id="sc-picked"></span></div>
+    <div class="nfgames" id="sc-games"></div>
     <p class="note" id="sc-n"></p>
   </section>
 
@@ -781,8 +785,10 @@ const SC=(()=>{const R=S.regWeeks,P=S.playoffTeams||4;
 let scSel=[];
 const scRec=m=>`${SC.W[m]}–${SC.L[m]}${SC.T[m]?'–'+SC.T[m]:''}`;
 // each remaining game has 3 outcomes: 0 = first team wins, 1 = second team wins, 2 = tie
-const scDigits=k=>{const d=[];for(let i=0;i<SC.rem.length;i++){d.push(k%3);k=Math.floor(k/3);}return d;};
-function scOutcome(k){const d=scDigits(k),w={};for(const m of M)w[m]=SC.W[m]+SC.T[m]/2;SC.rem.forEach(([,a,b],i)=>{if(d[i]===0)w[a]++;else if(d[i]===1)w[b]++;else{w[a]+=.5;w[b]+=.5;}});
+let scForced={}; // picked results: game index -> 0 first team wins, 1 second team wins
+const scFree=()=>SC.rem.map((_,i)=>i).filter(i=>scForced[i]==null);
+function scEach(fn){const fr=scFree(),N=3**fr.length,d=SC.rem.map((_,i)=>scForced[i]??0);for(let k=0;k<N;k++){let x=k;for(const i of fr){d[i]=x%3;x=Math.floor(x/3);}if(fn(d)===false)return;}}
+function scOutcome(dIn){const d=dIn.slice(),w={};for(const m of M)w[m]=SC.W[m]+SC.T[m]/2;SC.rem.forEach(([,a,b],i)=>{if(d[i]===0)w[a]++;else if(d[i]===1)w[b]++;else{w[a]+=.5;w[b]+=.5;}});
   const order=M.slice().sort((x,y)=>w[y]-w[x]);const cut=w[order[SC.P-1]];
   const above=M.filter(m=>w[m]>cut),group=M.filter(m=>w[m]===cut);return {d,w,cut,above,group,spots:SC.P-above.length};}
 function scNeed(o,sel){ // null = fails; [] = in regardless of points; else list of points conditions
@@ -798,7 +804,7 @@ function scNeed(o,sel){ // null = fails; [] = in regardless of points; else list
 const SC_MAX=13; // 3^13 ≈ 1.6 million combinations
 // Chances: simulate the rest of the regular season. Each team's weekly score is drawn from a normal distribution
 // with its own season average and spread (league-wide spread, and a blend toward the league average, until a team has 4 games).
-const SIM=(()=>{const n=SC.rem.length,N=20000;if(!n)return null;
+function buildSim(forced){const n=SC.rem.length,N=20000;if(!n)return null;
   const pts={};for(const g of D.games)(pts[g.m]??=[]).push(g.pts);
   const all=Object.values(pts).flat(),lm=all.reduce((a,b)=>a+b,0)/all.length;
   const dev=Object.values(pts).flatMap(v=>{const m=v.reduce((a,b)=>a+b,0)/v.length;return v.map(x=>x-m);});
@@ -807,19 +813,20 @@ const SIM=(()=>{const n=SC.rem.length,N=20000;if(!n)return null;
     const sd=k>=4?Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(k-1)):lsd;dist[m]={mean:k>=4?mean:(k*mean+(4-k)*lm)/4,sd};}
   let s=20261208;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
   const gauss=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd());};
-  const bit=Object.fromEntries(M.map((m,i)=>[m,1<<i])),inMask=new Int32Array(N),code=new Int32Array(N),inCount=Object.fromEntries(M.map(m=>[m,0]));
-  for(let k=0;k<N;k++){const w={},pf={};for(const m of M){w[m]=SC.W[m]+SC.T[m]/2;pf[m]=SC.PF[m];}let c=0,p3=1;
-    for(const [wk,a,b] of SC.rem){const sa=dist[a].mean+dist[a].sd*gauss(),sb=dist[b].mean+dist[b].sd*gauss();pf[a]+=sa;pf[b]+=sb;
-      if(sa>sb)w[a]++;else{w[b]++;c+=p3;}p3*=3;}
-    const top=M.slice().sort((x,y)=>w[y]-w[x]||pf[y]-pf[x]).slice(0,SC.P);let mk=0;for(const m of top){mk|=bit[m];inCount[m]++;}inMask[k]=mk;code[k]=c;}
-  return {N,bit,inMask,code,dist,lsd,pIn:Object.fromEntries(M.map(m=>[m,inCount[m]/N]))};})();
+  const bit=Object.fromEntries(M.map((m,i)=>[m,1<<i])),inMask=new Int32Array(N),outc=new Int8Array(N*n),inCount=Object.fromEntries(M.map(m=>[m,0]));
+  for(let k=0;k<N;k++){const w={},pf={};for(const m of M){w[m]=SC.W[m]+SC.T[m]/2;pf[m]=SC.PF[m];}SC.rem.forEach(([wk,a,b],gi)=>{let sa,sb,tries=0;do{sa=dist[a].mean+dist[a].sd*gauss();sb=dist[b].mean+dist[b].sd*gauss();}while(forced[gi]!=null&&(forced[gi]===0)!==(sa>sb)&&++tries<200);
+      if(forced[gi]!=null&&(forced[gi]===0)!==(sa>sb)){const t=sa;sa=sb;sb=t;}pf[a]+=sa;pf[b]+=sb;
+      if(sa>sb){w[a]++;outc[k*n+gi]=0;}else{w[b]++;outc[k*n+gi]=1;}});
+    const top=M.slice().sort((x,y)=>w[y]-w[x]||pf[y]-pf[x]).slice(0,SC.P);let mk=0;for(const m of top){mk|=bit[m];inCount[m]++;}inMask[k]=mk;}
+  return {N,bit,inMask,outc,dist,lsd,pIn:Object.fromEntries(M.map(m=>[m,inCount[m]/N]))};}
+let SIM=buildSim({});
 // alive = still possible but not certain: never show it as exactly 0% or 100%
 const pctTxt=(p,alive)=>alive&&p<.001?'<0.1%':alive&&p>.999?'>99.9%':p<=0?'0%':p<.001?'<0.1%':p>=1?'100%':p>.999?'>99.9%':(p*100>=10&&p*100<99.5?Math.round(p*100):(p*100).toFixed(1))+'%';
 function simJoint(sel){if(!SIM)return null;let need=0;for(const m of sel)need|=SIM.bit[m];let c=0;for(let k=0;k<SIM.N;k++)if((SIM.inMask[k]&need)===need)c++;return c/SIM.N;}
-function scStatus(m){let can=false,sure=true;const N=3**SC.rem.length;
-  for(let k=0;k<N;k++){const o=scOutcome(k);const inSure=o.w[m]>o.cut||(o.w[m]===o.cut&&o.group.length<=o.spots);const inMaybe=o.w[m]>o.cut||(o.w[m]===o.cut&&o.spots>0);if(!inSure)sure=false;if(inMaybe)can=true;if(can&&!sure)break;}
+function scStatus(m){let can=false,sure=true;
+  scEach(d=>{const o=scOutcome(d);const inSure=o.w[m]>o.cut||(o.w[m]===o.cut&&o.group.length<=o.spots);const inMaybe=o.w[m]>o.cut||(o.w[m]===o.cut&&o.spots>0);if(!inSure)sure=false;if(inMaybe)can=true;if(can&&!sure)return false;});
   return sure?'in':can?'alive':'out';}
-function drawScenarios(){const n=SC.rem.length,ok=n<=SC_MAX;
+function drawScenarios(){const n=SC.rem.length,ok=scFree().length<=SC_MAX,nf=Object.keys(scForced).length;
   const st=Object.fromEntries(M.map(m=>[m,ok?scStatus(m):'alive']));
   const ranked=M.slice().sort((a,b)=>(SC.W[b]+SC.T[b]/2)-(SC.W[a]+SC.T[a]/2)||SC.PF[b]-SC.PF[a]);
   $('#sc-pick').innerHTML=ranked.map(m=>`<label><input type="checkbox" value="${esc(m)}" ${scSel.includes(m)?'checked':''} ${!scSel.includes(m)&&scSel.length>=SC.P?'disabled':''}> ${esc(m)} <small>${scRec(m)} · ${f1(SC.PF[m])} pts${st[m]==='in'?' · clinched':st[m]==='out'?' · eliminated':SIM?` · ${pctTxt(SIM.pIn[m],true)}`:''}</small></label>`).join('');
@@ -832,10 +839,10 @@ function drawScenarios(){const n=SC.rem.length,ok=n<=SC_MAX;
   const chips=`<div class="scchips">${scSel.map(m=>`<span class="scchip ${st[m]==='in'?'in':st[m]==='out'?'out':''}">${esc(m)}: ${st[m]==='in'?'clinched':st[m]==='out'?'eliminated':'still alive'}</span>`).join('')}</div>`;
   if(scSel.some(m=>st[m]==='out')){const o=scSel.filter(m=>st[m]==='out');out.innerHTML=`<div class="scres"><h4>Not possible: ${o.map(esc).join(' and ')} ${o.length>1?'are':'is'} eliminated</h4>${chips}</div>`;return;}
   if(scSel.every(m=>st[m]==='in')){out.innerHTML=`<div class="scres"><h4>${scSel.length>1?'All already in':'Already in'}</h4>${chips}<p>${names} ${scSel.length>1?'have':'has'} clinched a playoff spot whatever happens.</p></div>`;return;}
-  if(!ok){const pj=simJoint(scSel);out.innerHTML=`<div class="scres"><h4>${scSel.length>1?(scSel.length===2?'Both ':'All of ')+names+' make':names+' makes'} the playoffs: ${pctTxt(pj,true)} chance</h4>${chips}<p>${n} games are left, too many combinations to list every path. Paths appear with three weeks or fewer to go.</p></div>`;return;}
+  if(!ok){const pj=simJoint(scSel);out.innerHTML=`<div class="scres"><h4>${scSel.length>1?(scSel.length===2?'Both ':'All of ')+names+' make':names+' makes'} the playoffs: ${pctTxt(pj,true)} chance</h4>${chips}<p>${n} games are left, too many combinations to list every path. Paths appear with three weeks or fewer to go, or sooner if you pick enough results below.</p></div>`;return;}
   // evaluate every combination; each path holds, per game, the set of outcomes it allows (bits: 1 first wins, 2 second wins, 4 tie)
-  let paths=[];const total=3**n;let sure=0,maybe=0;
-  for(let k=0;k<total;k++){const o=scOutcome(k),need=scNeed(o,scSel);if(!need)continue;need.length?maybe++:sure++;paths.push({g:o.d.map(x=>1<<x),need:need.join('|')});}
+  let paths=[];const total=3**scFree().length;let sure=0,maybe=0;
+  scEach(d=>{const o=scOutcome(d),need=scNeed(o,scSel);if(!need)return;need.length?maybe++:sure++;paths.push({g:o.d.map(x=>1<<x),need:need.join('|')});});
   if(!paths.length){out.innerHTML=`<div class="scres"><h4>No path gets all of them in</h4>${chips}<p>Each can still make it, but not all at the same time.</p></div>`;return;}
   if(paths.length<=6000){const groups={};for(const p of paths)(groups[p.need]??=[]).push(p);paths=[];
     for(const list of Object.values(groups)){let ps=list,merged=true;
@@ -848,21 +855,32 @@ function drawScenarios(){const n=SC.rem.length,ok=n<=SC_MAX;
   // chance of each path: simulated weeks whose results fit the path and in which they all get in
   let need=0;for(const m of scSel)need|=SIM.bit[m];
   for(const p of paths)p.c=0;
-  for(let k=0;k<SIM.N;k++){if((SIM.inMask[k]&need)!==need)continue;let c=SIM.code[k];const dg=[];for(let i=0;i<n;i++){dg.push(c%3);c=Math.floor(c/3);}
-    const p=paths.find(p=>p.g.every((x,i)=>x&(1<<dg[i])));if(p)p.c++;}
+  for(let k=0;k<SIM.N;k++){if((SIM.inMask[k]&need)!==need)continue;const o=k*n;
+    const p=paths.find(p=>p.g.every((x,i)=>x&(1<<SIM.outc[o+i])));if(p)p.c++;}
   for(const p of paths)p.p=p.c/SIM.N;
   const pj=simJoint(scSel);
   paths.sort((a,b)=>b.p-a.p);
   const one=scSel.length===1;
   const res=(w,a,b,m)=>{const pre=weeksLeft.length>1?`Wk ${w}: `:'';const A=esc(a),B=esc(b);
     return pre+({1:`${A} beats ${B}`,2:`${B} beats ${A}`,4:`${A} and ${B} tie`,5:`${A} doesn’t lose to ${B}`,6:`${B} doesn’t lose to ${A}`,3:`${A} and ${B} don’t tie`}[m]);};
-  const gtxt=p=>{const r=SC.rem.map(([w,a,b],i)=>p.g[i]===7?null:res(w,a,b,p.g[i])).filter(Boolean);return r.length?r.join(' · '):'Any results'};
+  const gtxt=p=>{const r=SC.rem.map(([w,a,b],i)=>p.g[i]===7||scForced[i]!=null?null:res(w,a,b,p.g[i])).filter(Boolean);return r.length?r.join(' · '):(nf?'No other results needed':'Any results')};
   const all=one?'':scSel.length===2?' both':' all',T=total.toLocaleString('en-US');
-  const espnP=one&&ODDS?.[scSel[0]]!=null?` ESPN’s estimate: ${pctTxt(ODDS[scSel[0]])}.`:'';
+  const espnP=one&&ODDS?.[scSel[0]]!=null?` ESPN’s estimate${nf?' (without your picks)':''}: ${pctTxt(ODDS[scSel[0]])}.`:'';
   const head=`${one?names+' makes':(scSel.length===2?'Both ':'All of ')+names+' make'} the playoffs: ${pctTxt(pj,true)} chance`;
-  const sub=`${sure?`In with ${sure.toLocaleString('en-US')} of the ${T} possible sets of results`:`No set of results is enough on its own`}${maybe?`; ${maybe.toLocaleString('en-US')} more depend on points`:''}.${espnP}`;
+  const sub=`${nf?`With your ${nf} pick${nf>1?'s':''}: `:''}${sure?`in with ${sure.toLocaleString('en-US')} of the ${T} possible sets of results${nf?' for the other games':''}`:`${nf?'no':'No'} set of results is enough on its own${nf?' for the other games':''}`}${maybe?`; ${maybe.toLocaleString('en-US')} more depend on points`:''}.${espnP}`;
   out.innerHTML=`<div class="scres"><h4>${head}</h4>${chips}<p class="screm">${sub} Each path below is a set of results that works, with its chance; games not listed don’t matter for that path. Orange paths also need the points conditions under them.</p>
     ${paths.map((p,i)=>`<div class="scpath ${p.need?'cond':''}"><div class="lbl">Path ${i+1}${p.need?' · results + points':' · results only'}<span class="pp">${pctTxt(p.p,true)}</span></div><b>${gtxt(p)}</b>${p.need?`<ul>${p.need.split('|').map(c=>`<li>${c}</li>`).join('')}</ul>`:''}</div>`).join('')}</div>`;}
+let scWeek=null;
+function drawScGames(){const weeks=[...new Set(SC.rem.map(g=>g[0]))];$('#sc-wh').hidden=!weeks.length;if(!weeks.length){$('#sc-games').innerHTML='';$('#sc-wk').closest('.ctrl').hidden=true;return;}
+  if(scWeek==null||!weeks.includes(scWeek))scWeek=weeks[0];
+  if($('#sc-wk').options.length!==weeks.length)opts($('#sc-wk'),weeks.map(w=>[String(w),`Week ${w}`]),String(scWeek));
+  const nf=Object.keys(scForced).length;$('#sc-picked').textContent=nf?`${nf} result${nf>1?'s':''} picked`:'Click a manager to pick the winner';
+  $('#sc-games').innerHTML=SC.rem.map(([w,a,b],i)=>w!==scWeek?'':`<div class="nfg" data-g="${i}"><button data-r="0" class="${scForced[i]===0?'on':''}">${esc(a)}</button><span class="at">vs</span><button data-r="1" class="${scForced[i]===1?'on':''}">${esc(b)}</button></div>`).join('');}
+function scRepick(){SIM=buildSim(scForced);drawScenarios();drawScGames();}
+$('#sc-wk').onchange=e=>{scWeek=+e.target.value;drawScGames();};
+$('#sc-games').onclick=e=>{const b=e.target.closest('button');if(!b)return;const gi=+b.closest('.nfg').dataset.g,r=+b.dataset.r;if(scForced[gi]===r)delete scForced[gi];else scForced[gi]=r;scRepick();};
+$('#sc-clear').onclick=()=>{scForced={};scRepick();};
+drawScGames();
 $('#sc-pick').onchange=e=>{const v=e.target.value;if(!v)return;scSel=e.target.checked?[...scSel,v].slice(0,SC.P):scSel.filter(x=>x!==v);drawScenarios();};
 drawScenarios();
 
