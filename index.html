@@ -139,7 +139,8 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .nfg .sp{color:var(--mute);font-size:11.5px;min-width:44px;text-align:right}
 .nfg.done{opacity:.6}
 .btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
-.nfimp{width:100%;font-size:14px;margin-top:8px}
+.nfimp{width:auto;min-width:min(100%,620px);font-size:14px;margin-top:8px}
+.nft{font-weight:700}.nfe{opacity:.55}.nfg button.on{background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--ink);border:2px solid var(--ink)}
 .nfl-in{color:var(--good)}.nfl-out{color:var(--mute)}
 @media (max-width:760px){.nfseeds{grid-template-columns:repeat(4,minmax(0,1fr))}.nfdivs{grid-template-columns:1fr}}
 .home{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}
@@ -153,7 +154,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .htabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .htabs a{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .htabs a:hover{border-color:var(--ink)}.htabs b{display:block;font:600 16px Outfit,sans-serif;margin-bottom:3px}.htabs span{font-size:14px;color:var(--mute);line-height:1.45}
-.hkey{width:100%;font-size:14.5px}.hkey td,.hkey th{text-align:left;vertical-align:top;padding:7px 10px}.hkey td:first-child{white-space:nowrap;font-weight:600;width:1%}
+.hkey{width:100%;font-size:14.5px}.hkey td,.hkey th{text-align:left;vertical-align:top;padding:7px 10px}.hkey td,.hkey th{white-space:normal}.tavg td,.tavg th{white-space:normal}.nfimp td.l{white-space:normal}.hkey td:first-child{font-weight:600;width:28%}.hgl td:first-child,.hcol td:first-child{width:1%;white-space:nowrap}
 .hgl td:first-child{min-width:150px}
 .hsub{margin:16px 0 4px;font:600 15px Outfit,sans-serif;color:var(--mute)}
 .hdl dt{font-weight:700;margin-top:14px}.hdl dd{margin:3px 0 0;line-height:1.55;font-size:15px}
@@ -289,7 +290,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
         <h3 id="h-legend">Legend</h3>
         <h4 class="hsub">Colors</h4>
-        <table class="hkey"><tbody>
+        <table class="hkey hcol"><tbody>
           <tr><td><span class="ir">Red name</span></td><td>Player is on injured reserve (from ESPN).</td></tr>
           <tr><td><span class="nfl-in">Green name</span></td><td>Player’s NFL team has clinched a playoff spot (ESPN’s official marks).</td></tr>
           <tr><td><span class="nfl-out">Gray name</span></td><td>Player’s NFL team has been eliminated from the playoffs.</td></tr>
@@ -974,6 +975,8 @@ function nflSim(forced,N){ // forced: {gameIndex: 1 home win | 0 away win}
     for(const c of ['AFC','NFC']){const s=rk[c].seeds;s.forEach((t,i)=>{cnt.po[t]++;mask|=(1<<t);if(i===0)cnt.bye[t]++;});for(const w of rk[c].winners)cnt.div[w]++;}
     inA[k]=mask>>>0;}
   return {N,po:[...cnt.po].map(x=>x/N),div:[...cnt.div].map(x=>x/N),bye:[...cnt.bye].map(x=>x/N),outc,inA,remN};}
+const NFCOL={"ARI":"#97233F","ATL":"#A71930","BAL":"#241773","BUF":"#00338D","CAR":"#0077B6","CHI":"#C83803","CIN":"#E2531A","CLE":"#5C3A1E","DAL":"#003594","DEN":"#FB4F14","DET":"#0076B6","GB":"#203731","HOU":"#03202F","IND":"#002C5F","JAX":"#006778","KC":"#E31837","LAR":"#003594","LAC":"#0080C6","LV":"#4A4F55","MIA":"#008E97","MIN":"#4F2683","NE":"#002244","NO":"#8A7650","NYG":"#0B2265","NYJ":"#125740","PHI":"#004C54","PIT":"#B8860B","SF":"#AA0000","SEA":"#002244","TB":"#D50A0A","TEN":"#2E78C2","WSH":"#5A1414"};
+const nfT=t=>{const c=NFCOL[t];return c?`<span class="nft" style="color:light-dark(${c},color-mix(in srgb,${c} 55%,#fff))">${t}</span>`:t;};
 let nfConf='AFC',nfSel=[],nfForced={},nfSim=null,nfWeek=null;
 const nfActual=NF?(()=>{const nG=NF.G.length,res={r:new Float32Array(nG).fill(-1),hp:new Float32Array(nG),ap:new Float32Array(nG)};
   for(const g of NF.DONE){res.r[g.i]=g.hs>g.as?1:g.hs<g.as?0:.5;res.hp[g.i]=g.hs;res.ap[g.i]=g.as;}const R=nflStandings(res);return {R,rk:nflRank(R,nflRng(1))};})():null;
@@ -990,11 +993,11 @@ function drawNFL(){if(!NF){$('#nf-divs').innerHTML='<p>NFL data isn’t availabl
   const espnSeeds=T.filter(t=>NF.CONF[t]===nfConf&&esp(t)&&esp(t)<=7).sort((a,b)=>esp(a)-esp(b));
   const seeds=espnSeeds.length===7?espnSeeds.map(t=>NF.IX[t]):C.seeds;
   $('#nf-sh').textContent=`Current ${nfConf} seeds`;
-  $('#nf-seeds').innerHTML=seeds.map((i,k)=>`<div class="nfseed ${k<4?'div':''}"><div class="s">#${k+1}${k<4?' · div':' · wild card'}</div><div class="t">${T[i]}${nfMark(T[i])}</div><div class="r">${nfRec(R[i].w,R[i].l,R[i].t)}</div></div>`).join('');
-  $('#nf-divs').innerHTML=Object.entries(C.divOrder).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,ord])=>`<div><h4>${esc(d)}</h4><div class="scroll"><table><thead><tr><th class="l">Team</th><th>W–L–T</th><th>Div</th><th>Conf</th><th>Net</th><th>Playoffs</th><th>Div</th></tr></thead><tbody>${ord.map(i=>{const r=R[i],st=(NF.status[T[i]]||[])[0];return `<tr><td class="l t ${st==='e'?'nfl-out':st?'nfl-in':''}">${T[i]}${nfMark(T[i])}</td><td>${nfRec(r.w,r.l,r.t)}</td><td>${nfRec(r.dw,r.dl,r.dt)}</td><td>${nfRec(r.cw,r.cl,r.ct)}</td><td>${r.pf-r.pa>0?'+':''}${Math.round(r.pf-r.pa)}</td><td>${S?nfPct(S.po[i],T[i]):'…'}</td><td>${S?nfPct(S.div[i],T[i],'div'):'…'}</td></tr>`;}).join('')}</tbody></table></div></div>`).join('');
+  $('#nf-seeds').innerHTML=seeds.map((i,k)=>`<div class="nfseed ${k<4?'div':''}"><div class="s">#${k+1}${k<4?' · div':' · wild card'}</div><div class="t">${nfT(T[i])}${nfMark(T[i])}</div><div class="r">${nfRec(R[i].w,R[i].l,R[i].t)}</div></div>`).join('');
+  $('#nf-divs').innerHTML=Object.entries(C.divOrder).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,ord])=>`<div><h4>${esc(d)}</h4><div class="scroll"><table><thead><tr><th class="l">Team</th><th>W–L–T</th><th>Div</th><th>Conf</th><th>Net</th><th>Playoffs</th><th>Div</th></tr></thead><tbody>${ord.map(i=>{const r=R[i],st=(NF.status[T[i]]||[])[0];return `<tr><td class="l t ${st==='e'?'nfe':''}">${nfT(T[i])}${nfMark(T[i])}</td><td>${nfRec(r.w,r.l,r.t)}</td><td>${nfRec(r.dw,r.dl,r.dt)}</td><td>${nfRec(r.cw,r.cl,r.ct)}</td><td>${r.pf-r.pa>0?'+':''}${Math.round(r.pf-r.pa)}</td><td>${S?nfPct(S.po[i],T[i]):'…'}</td><td>${S?nfPct(S.div[i],T[i],'div'):'…'}</td></tr>`;}).join('')}</tbody></table></div></div>`).join('');
   $('#nf-key').innerHTML=`Marks from ESPN: x clinched playoffs · y clinched division · z clinched first-round bye · * clinched #1 seed · e eliminated. Seeds are ESPN’s. Playoffs and Div are the chance of making the playoffs and of winning the division, from ${S?S.N.toLocaleString('en-US'):'10,000'} simulations of the rest of the season${Object.keys(nfForced).length?' with your picks':''}.`;
   const ct=T.map((t,i)=>i).filter(i=>NF.CONF[T[i]]===nfConf).sort((a,b)=>(S?S.po[b]-S.po[a]:0)||R[b].p-R[a].p);
-  $('#nf-pick').innerHTML=ct.map(i=>`<label><input type="checkbox" value="${T[i]}" ${nfSel.includes(T[i])?'checked':''} ${!nfSel.includes(T[i])&&nfSel.length>=7?'disabled':''}> ${T[i]} <small>${nfRec(R[i].w,R[i].l,R[i].t)}${S?' · '+nfPct(S.po[i],T[i]):''}</small></label>`).join('');
+  $('#nf-pick').innerHTML=ct.map(i=>`<label><input type="checkbox" value="${T[i]}" ${nfSel.includes(T[i])?'checked':''} ${!nfSel.includes(T[i])&&nfSel.length>=7?'disabled':''}> ${nfT(T[i])} <small>${nfRec(R[i].w,R[i].l,R[i].t)}${S?' · '+nfPct(S.po[i],T[i]):''}</small></label>`).join('');
   drawNFLCalc();drawNFLGames();}
 function drawNFLCalc(){const out=$('#nf-out'),S=nfSim,T=NF.TEAMS;
   if(!nfSel.length){out.innerHTML='';return;}if(!S){out.innerHTML='<div class="scres"><p>Running the simulation…</p></div>';return;}
@@ -1007,13 +1010,13 @@ function drawNFLCalc(){const out=$('#nf-out'),S=nfSim,T=NF.TEAMS;
     if(hn<30||an<30)return;const ph=hw/hn,pa=aw/an;imp.push({g,ph,pa,sw:Math.abs(ph-pa)});});
   imp.sort((a,b)=>b.sw-a.sw);const top=imp.filter(x=>x.sw>=.01).slice(0,10);
   out.innerHTML=`<div class="scres"><h4>${head}</h4><p class="screm">${Object.keys(nfForced).length?`With your ${Object.keys(nfForced).length} picked result${Object.keys(nfForced).length>1?'s':''}. `:''}Games that matter most${top.length?'':': no single game moves this by 1 point or more'}${top.length?' (chance if each team wins):':''}</p>
-    ${top.length?`<div class="scroll"><table class="nfimp"><thead><tr><th>Wk</th><th class="l">Game</th><th>If ${'away'} wins</th><th>If home wins</th><th class="l">Root for</th></tr></thead><tbody>${top.map(({g,ph,pa})=>`<tr><td>${g.w}</td><td class="l">${g.a} @ ${g.h}</td><td>${nfPct(pa)}</td><td>${nfPct(ph)}</td><td class="l"><b>${ph>pa?g.h:g.a}</b></td></tr>`).join('')}</tbody></table></div>`:''}</div>`;}
+    ${top.length?`<div class="scroll"><table class="nfimp"><thead><tr><th>Wk</th><th class="l">Game</th><th>If ${'away'} wins</th><th>If home wins</th><th class="l">Root for</th></tr></thead><tbody>${top.map(({g,ph,pa})=>`<tr><td>${g.w}</td><td class="l">${nfT(g.a)} @ ${nfT(g.h)}</td><td>${nfPct(pa)}</td><td>${nfPct(ph)}</td><td class="l"><b>${nfT(ph>pa?g.h:g.a)}</b></td></tr>`).join('')}</tbody></table></div>`:''}</div>`;}
 function drawNFLGames(){const weeks=[...new Set(NF.REM.map(g=>g.w))];if(!weeks.length){$('#nf-games').innerHTML='<p>The regular season is over.</p>';return;}
   if(nfWeek==null||!weeks.includes(nfWeek))nfWeek=weeks[0];
   if($('#nf-wk').options.length!==weeks.length)opts($('#nf-wk'),weeks.map(w=>[String(w),`Week ${w}`]),String(nfWeek));
   const n=Object.keys(nfForced).length;$('#nf-picked').textContent=n?`${n} result${n>1?'s':''} picked · chances above include them`:'Pick winners to see how the race changes';
   $('#nf-games').innerHTML=NF.REM.filter(g=>g.w===nfWeek).map(g=>{const f=nfForced[g.i],sp=g.sp!=null?(g.sp>0?`${g.h} −${g.sp}`:g.sp<0?`${g.a} −${-g.sp}`:'pick'):'';
-    return `<div class="nfg" data-g="${g.i}"><button data-r="0" class="${f===0?'on':''}">${g.a}</button><span class="at">@</span><button data-r="1" class="${f===1?'on':''}">${g.h}</button><span class="sp">${sp}</span></div>`;}).join('');}
+    return `<div class="nfg" data-g="${g.i}"><button data-r="0" class="${f===0?'on':''}">${nfT(g.a)}</button><span class="at">@</span><button data-r="1" class="${f===1?'on':''}">${nfT(g.h)}</button><span class="sp">${sp}</span></div>`;}).join('');}
 let nfTimer=null;
 function nfRun(){nfSim=null;drawNFL();clearTimeout(nfTimer);nfTimer=setTimeout(()=>{nfSim=nflSim(nfForced,Object.keys(nfForced).length?5000:10000);drawNFL();},30);}
 if(NF){
