@@ -1134,15 +1134,17 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
     <div class="nbr">${col('a1','AFC · Wild Card',A.wc)}${col('a2','AFC · Divisional',A.div)}${col('a3','AFC Championship',A.con)}
     ${col('sb','Super Bowl',[(sb.w?`<div class="brchamp">🏆 Champion: ${nfT(sb.w)}</div>`:'')+sb.html],'sbc0')}
     ${col('n3','NFC Championship',N.con)}${col('n2','NFC · Divisional',N.div)}${col('n1','NFC · Wild Card',N.wc)}</div>
-    <h3 style="margin-top:26px">How the bracket works</h3>
-    <ul class="lede sbkey" style="margin-top:4px">
+    <details class="sbx" style="margin-top:22px">
+    <summary>How the bracket works</summary>
+    <ul class="sbkey">
       <li><b>Who gets in:</b> 7 teams from each conference. The 4 division winners are seeds 1–4 (ordered by record), and the 3 best other teams are the wild cards, seeds 5–7. Ties use the NFL’s tiebreakers.</li>
       <li><b>Wild Card round:</b> the #1 seed gets a bye. #2 hosts #7, #3 hosts #6 and #4 hosts #5.</li>
       <li><b>Divisional round:</b> the bracket is reseeded, so it isn’t fixed in advance. The #1 seed hosts the lowest remaining seed, and the other two winners play at the higher seed’s stadium.</li>
       <li><b>Conference championships:</b> the two Divisional winners in each conference meet at the higher seed’s stadium.</li>
       <li><b>Super Bowl:</b> the AFC and NFC champions meet at a neutral site${sbg?.day?` on ${new Date(sbg.day+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})}`:' in early February'}. Seeds don’t matter; one team is named the home team.</li>
       <li><b>Reading the bracket:</b> in each game the home team is listed second, with its seed (#) on the left. Losers are grayed out.</li>
-    </ul>`;}
+    </ul>
+    </details>`;}
 
 /* ---- NFL scoreboard ---- */
 if(D.nfl&&D.nfl.games[0]?.length>7){
