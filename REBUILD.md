@@ -15,7 +15,7 @@ A public website for one fantasy league that updates itself, with no server to r
 | Home | Welcome message, what's in each tab, update times, methods and assumptions, data sources, legend |
 | Live | This week's matchups and every lineup, refreshed from ESPN about once a minute in the visitor's browser |
 | Standings | Records, PF/PA and every team stat, with Overall / Regular season / Playoffs views and sortable, explained columns |
-| Playoffs | Playoff table with ESPN's playoff odds, brackets (champion and last-place punishment boxes), fantasy playoff scenario calculator |
+| Playoffs | Playoff table with ESPN's playoff odds, brackets (champion and last-place punishment boxes), fantasy playoff scenario calculator, fantasy "pick the winners" |
 | Schedule swap | Each manager's scores against every other schedule, plus average wins per schedule |
 | Trades & pickups | Each trade's net gain, players' averages before and after, best pickups |
 | Insights | All-play record, luck, volatility, full numbers table |
@@ -147,7 +147,8 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 - **Paths:** every remaining game has 3 outcomes (win, loss, tie = half a win). All 3^n combinations are checked when n ≤ 13 (the last 3 weeks of an 8-team league). Ties in wins go to total points, so a path can carry conditions like "A outscores B by more than X" (X = current PF gap; "outscore" = total points over the remaining regular-season weeks). Paths are merged so that games that don't matter drop out.
 - **Clinched / eliminated:** exact, from the same enumeration (in under every combination / under none even with every tiebreak).
 - **Chances:** 20,000 simulated seasons; each team's weekly score ~ Normal(season average, season spread), independent; teams with fewer than 4 games use the league-wide spread and an average blended toward the league average. Fixed random seed so numbers don't jump between visits. Each path's chance is the share of simulations whose results fit the path and get everyone in, so paths add up to the headline.
-- Matching ESPN's own odds exactly isn't possible (their model isn't published); show ESPN's number next to ours.
+- **Pick the winners:** any remaining regular-season game can be fixed as a win, loss or tie. The enumeration only varies the unpicked games (so paths show up as soon as ≤ 13 games are left unpicked), and the simulation keeps only seasons that match the picks. Picked games are left out of path text.
+- Matching ESPN's own odds exactly isn't possible (their model isn't published); show ESPN's number next to ours, labeled "without your picks" when picks are set.
 
 ### NFL
 
@@ -219,7 +220,7 @@ A failed check exits non-zero, the workflow stops, nothing is published, and Git
    - `update.py`: the season for nflverse downloads (add `season` to settings), the team/game counts in the checks (`8` teams / `4` games for an 8-team league), and the odds-length check.
 4. Start with an empty `store.json` (`{"weeks": {}, "teamMap": {}, ...}` as `update.py` expects) and run the workflow by hand once to pull Week 1.
 5. Add the NFL preseason ratings (section 6) before Week 1.
-6. Point the scenario calculator's limits at the new league size: paths are listed when 3^(games left) ≤ 3^13, so a 10- or 12-team league gets paths for fewer weeks.
+6. Point the scenario calculator's limits at the new league size: paths are listed when 3^(games left) ≤ 3^13, so a 10- or 12-team league gets paths for fewer weeks (earlier with picks).
 7. Open the site on a phone and a desktop, in light and dark mode, before sharing the link.
 
 ---
