@@ -138,7 +138,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .nfg .at{color:var(--mute);font-size:12px}
 .nfg .sp{color:var(--mute);font-size:11.5px;min-width:44px;text-align:right}
 .nfg.done{opacity:.6}
-.sbkey{margin:4px 0 0;padding-left:20px}.sbx{margin-top:22px;font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:10px 14px}.sbx summary{cursor:pointer;font-weight:600;color:var(--ink)}.sbx p{margin:10px 0 4px}.sbkey li{margin:4px 0}
+.sbkey{margin:4px 0 0;padding-left:20px}.sbx{margin-top:14px;font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:10px 14px}.sbx summary{cursor:pointer;font-weight:600;color:var(--ink)}.sbx p{margin:10px 0 4px}.sbkey li{margin:4px 0}
 .sbday{margin:22px 0 8px;font:600 14px Inter,sans-serif;color:var(--mute)}
 .sbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .sbc{border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -476,16 +476,16 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <p class="lede">Every regular-season game, in kickoff order, with live scores while games are on and the pregame betting lines.</p>
     <div class="ctrl"><label>Week <select id="sb-w"></select></label><label>Team <select id="sb-t"></select></label><span class="fig-l" id="sb-live"></span></div>
     <div id="sb"></div>
+    <p class="note" id="sb-n"></p>
     <details class="sbx">
-      <summary>All times are Eastern · How the betting lines work</summary>
-      <p>All kickoff times are US Eastern. The lines are the pregame betting lines set by sportsbooks (the “Vegas” lines), a good read on what the betting market expects:</p>
+      <summary>How betting lines work</summary>
+      <p>The lines are the pregame betting lines set by sportsbooks (the “Vegas” lines), a good read on what the betting market expects:</p>
       <ul class="sbkey">
       <li><b>Spread</b>: how many points the favorite is expected to win by. “KC −2.5” means Kansas City is favored by 2.5 points, so a bet on Kansas City wins only if they win by 3 or more, and a bet on the other team wins if they win or lose by 2 or fewer.</li>
       <li><b>O/U</b> (over/under): the expected combined score of both teams. Bettors pick whether the actual total will be over or under it; an O/U of 44.5 means the market expects about 44 or 45 points in all.</li>
       <li><b>ML</b> (moneyline): a bet on who wins outright, ignoring the margin. A minus number is the favorite and shows how much you’d bet to win $100 (−150: bet $150 to win $100). A plus number is the underdog and shows how much a $100 bet wins (+130: win $130). The bigger the numbers, the more lopsided the game.</li>
       </ul>
     </details>
-    <p class="note" id="sb-n"></p>
   </section>
   <section id="nfl">
     <h2>NFL playoff race</h2>
@@ -1146,7 +1146,7 @@ if(D.nfl&&D.nfl.games[0]?.length>7){
     $('#sb').innerHTML=html;
     const anyLive=Object.values(LIVE).some(x=>x.state==='in');
     $('#sb-live').innerHTML=anyLive?'<span class="dot live"></span>Live':'';
-    $('#sb-n').textContent=`Records are current. Schedule, final scores and pregame lines: nflverse${D.nfl.pulled?`, updated ${new Date(D.nfl.pulled).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}; live scores: ESPN, checked every 30 seconds while a game is on. Lines move until kickoff, so games not yet played show the latest posted line. Spread = favorite and points; Home* = designated home team at a neutral site.`;}
+    $('#sb-n').textContent=`Kickoff times are US Eastern. Records are current. Schedule, final scores and pregame lines: nflverse${D.nfl.pulled?`, updated ${new Date(D.nfl.pulled).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}; live scores: ESPN, checked every 30 seconds while a game is on. Lines move until kickoff, so games not yet played show the latest posted line. Spread = favorite and points; Home* = designated home team at a neutral site.`;}
   async function sbPoll(){const w=$('#sb-w').value==='all'?curW:+$('#sb-w').value;
     try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${S.season||2026}`,{credentials:'omit'});if(!r.ok)return;const j=await r.json();
       for(const e of j.events||[]){const c=e.competitions?.[0];if(!c)continue;const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)continue;
