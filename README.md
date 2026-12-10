@@ -52,7 +52,7 @@ Pick up to as many managers as there are playoff spots to see whether they can a
 - **ESPN's estimate:** with one manager picked, ESPN's own playoff chance is shown alongside (from ESPN's standings data,
   also used for the Playoff % column). ESPN doesn't publish its method, so the two won't always match.
 - **Statuses:** "clinched" and "eliminated" are exact, worked out from every possible set of results, not from the
-  simulation. A team that can still go either way never shows exactly 0% or 100%.
+  simulation. A team that can still go either way never shows exactly 0% or 100% (it shows <0.1% or >99.9%).
 - **Schedule:** each update saves the full season schedule from ESPN (`sched` in `data.json`), so the calculator works
   with several weeks left.
 
