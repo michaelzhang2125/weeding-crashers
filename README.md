@@ -82,7 +82,7 @@ when it has been eliminated (ESPN's official clinch marks, saved with each updat
 
 ## NFL scores tab
 
-Every regular-season game for a chosen week (or all weeks), filterable by team, grouped by day in kickoff order (US Eastern).
+Every game for a chosen week or playoff round (or all weeks), filterable by team, grouped by day in kickoff order (US Eastern).
 Each game shows away and home teams with current records, the score, and the pregame spread, over/under and moneylines.
 - **Schedule, final scores and lines:** nflverse `games.csv` (`gameday`, `gametime`, `away_moneyline`, `home_moneyline`,
   `spread_line`, `total_line`, `location`, `overtime`, `espn`), refreshed with every site update.
@@ -93,7 +93,10 @@ Each game shows away and home teams with current records, the score, and the pre
 ## NFL playoff race tab
 
 - **Data:** the 2026 regular-season schedule, scores, betting spreads and divisions from nflverse (`nfl` in
-  `data.json`, refreshed each run), and ESPN's official seeds and clinch marks (x, y, z, *, e).
+  `data.json`, refreshed each run), and ESPN's official seeds and clinch marks (x, y, z, *, e). `update.py` reads ESPN's
+  NFL standings itself on every run, so seeds stay current after the fantasy season ends.
+- **Columns:** Div is the division record; Playoffs and Div win are the chances of making the playoffs and of winning
+  the division.
 - **Chances:** the rest of the season is simulated 10,000 times (5,000 with picks). Each game's margin is drawn from a
   normal distribution centered on the betting spread when one is posted, otherwise on a rating from each team's point
   differential (60% of net points per game) plus 1.5 points for home field, with a spread of ±13.5 points.
@@ -103,6 +106,13 @@ Each game shows away and home teams with current records, the score, and the pre
   The final points-based steps are approximated by net points, then a coin flip.
 - **Calculator:** pick up to 7 teams for the chance they all make it, plus the remaining games that move that chance
   most. **Pick the winners** fixes results and reruns the simulation.
+- **Bracket** (third button next to AFC / NFC): all 14 playoff teams, AFC on the left and NFC on the right, meeting in
+  the Super Bowl in the middle. Before Week 18 ends it's "if the season ended today" (ESPN's current seeds). Wild Card:
+  #2 hosts #7, #3 hosts #6, #4 hosts #5, #1 has a bye. The Divisional round is reseeded (#1 hosts the lowest remaining
+  seed; the other two winners meet at the higher seed), conference championships are at the higher seed, and the Super
+  Bowl is at a neutral site. Results, kickoff times and spreads come from nflverse's playoff games (weeks 19–22,
+  `post` in `data.json`), so the bracket fills in round by round through the Super Bowl. Slots not yet known say who
+  goes there (e.g. "Lowest remaining seed").
 - Teams are shown in team colors (chosen for readability; lightened in dark mode).
 
 ## Safety

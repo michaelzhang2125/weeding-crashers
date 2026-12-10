@@ -238,19 +238,41 @@ def nfl(store):
             latest = max(int(r['season']) for r in csv_rows('standings.csv'))
             st = [r for r in csv_rows('standings.csv') if r['season'] == str(latest)]
         teams = sorted([[ab(r['team']), r['conf'], r['division'].split(' ', 1)[1]] for r in st])
-        games = []
+        games, post = [], []
         for r in csv_rows('games.csv'):
-            if r['season'] != str(season) or r['game_type'] != 'REG': continue
+            if r['season'] != str(season): continue
             num = lambda k: float(r[k]) if r.get(k) not in (None, '', 'NA') else None
+            if r['game_type'] != 'REG':   # playoffs: weeks 19-22, type WC / DIV / CON / SB
+                post.append([int(r['week']), r['game_type'], ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
+                             num('spread_line'), num('total_line'), r['gameday'], r['gametime'], num('away_moneyline'), num('home_moneyline'),
+                             1 if r.get('location') == 'Neutral' else 0, 1 if r.get('overtime') == '1' else 0, r.get('espn') or None])
+                continue
             games.append([int(r['week']), ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
                           num('spread_line'), num('total_line'),
                           # scoreboard extras: date, kickoff (US Eastern), pregame moneylines, neutral site, overtime, ESPN game id
                           r['gameday'], r['gametime'], num('away_moneyline'), num('home_moneyline'),
                           1 if r.get('location') == 'Neutral' else 0, 1 if r.get('overtime') == '1' else 0, r.get('espn') or None])
         if len(teams) == 32 and len(games) >= 256:
-            store['nfl'] = {'teams': teams, 'games': games, 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
+            store['nfl'] = {'teams': teams, 'games': games, 'post': post, 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
     except Exception as e:
         print('NFL data not refreshed:', e)
+    # ESPN's clinch marks and seeds. espn_week.js also reads these, but it stops running when the fantasy season ends,
+    # so read them here too to keep seeds current through Week 18 and the playoffs. Keeps the old copy on failure.
+    try:
+        req = urllib.request.Request(f'https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season={season}',
+                                     headers={'User-Agent': 'Mozilla/5.0'})
+        ns = json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
+        status = {}
+        for c in ns.get('children') or []:
+            for e in (c.get('standings') or {}).get('entries') or []:
+                st = {s.get('name'): s.get('displayValue', s.get('value')) for s in e.get('stats') or []}
+                seed = st.get('playoffSeed')
+                try: seed = int(float(seed)) or None
+                except (TypeError, ValueError): seed = None
+                status[e['team']['abbreviation']] = [st.get('clincher') or '', seed]
+        if len(status) == 32: store['nflStatus'] = status
+    except Exception as e:
+        print('ESPN NFL standings not refreshed:', e)
 
 
 def players_table(store):

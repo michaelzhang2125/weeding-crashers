@@ -23,8 +23,8 @@ A public website for one fantasy league that updates itself, with no server to r
 | Players | Most valuable players per ownership stint or whole season: red-zone chances, TDs, wins swung, losses on the bench; searchable |
 | Positions | Points by position, snap counts, red-zone opportunities by manager and player |
 | Points | Weekly and cumulative PF/PA charts |
-| NFL scores | Every game by week or team in kickoff order: live scores, pregame spread, O/U, moneylines |
-| NFL playoff race | NFL standings by conference, playoff odds, calculator, "pick the winners" what-if |
+| NFL scores | Every game by week, playoff round or team in kickoff order: live scores, pregame spread, O/U, moneylines |
+| NFL playoff race | NFL standings by conference, playoff odds, calculator, "pick the winners" what-if, and a playoff bracket (AFC / NFC / Bracket buttons) through the Super Bowl |
 
 Player names are colored site-wide: red on injured reserve, green when their NFL team has clinched, gray when it's eliminated.
 
@@ -161,6 +161,14 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
   - Seeds 1–4: division winners ordered by record with wild-card rules; 5–7 the best non-winners.
 - **Games that matter most:** from the same simulations, the chance for the chosen teams when each side wins each remaining game; sorted by the swing.
 - **Pick the winners:** fixes chosen results and reruns.
+
+### NFL playoff bracket
+
+- Seeds: ESPN's `playoffSeed` (1–7 per conference) when all 7 are present, otherwise the site's own tiebreaker ranking. `update.py` reads ESPN's NFL standings on every run (not only with fantasy weeks), so seeds keep updating after the fantasy season.
+- Games: nflverse `games.csv` rows with `game_type` WC / DIV / CON / SB (weeks 19–22), kept as `post` in `data.json`. A winner is the higher score once both scores are in.
+- Bracket rules: Wild Card #2–#7, #3–#6, #4–#5 (#1 bye); Divisional reseeded (#1 vs lowest remaining seed, other two at the higher seed); conference title at the higher seed; Super Bowl neutral. Unknown slots are labeled with who goes there.
+- Layout: seven columns (AFC Wild Card → AFC Championship → Super Bowl ← NFC Championship ← NFC Wild Card); under 900 px wide it stacks AFC, Super Bowl, NFC.
+- The scores tab adds the rounds to its week list; ESPN's scoreboard uses `seasontype=3` with weeks 1, 2, 3 and 5 (week 4 is the Pro Bowl).
 
 ### Improvement planned for next season
 
