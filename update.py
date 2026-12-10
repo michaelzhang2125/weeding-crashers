@@ -125,10 +125,52 @@ def roster_weeks(store):
     return {int(w): wk['roster'] for w, wk in store['weeks'].items() if wk.get('final') and wk.get('roster')}
 
 
+ELIG = {'QB': {'QB'}, 'RB': {'RB'}, 'WR': {'WR'}, 'TE': {'TE'}, 'FLEX': {'RB', 'WR', 'TE'}, 'D/ST': {'D/ST'}, 'K': {'K'}}
+
+
+def swings(store):
+    """Per (week, team id, player): share of a win he swung, and share of a loss his benched alternative would have avoided.
+    Wins swung: in a win, a starter whose points minus his replacement's exceed the winning margin decided the game
+    (replacement = best bench player who could fill the slot, else a typical bench score at that position).
+    Every starter who decided a win gets 1.
+    Losses on the bench: in a loss, a starter outscored by a bench player who could have filled his slot,
+    by more than the losing margin. Every such starter gets 1."""
+    weeks = {w: wk for w, wk in store['weeks'].items() if wk.get('final') and wk.get('roster')}
+    bench = defaultdict(list)
+    for wk in weeks.values():
+        for rows in wk['roster'].values():
+            for r in rows:
+                if r[2] == 'Bench' and r[4]: bench[r[1]].append(r[3])
+    repl = {p: sorted(v)[len(v) // 2] for p, v in bench.items() if v}
+    won, cost = defaultdict(float), defaultdict(float)
+    for w, wk in weeks.items():
+        for _, h, hs, a, as_ in wk['matchups']:
+            for tid, me, opp in ((str(h), hs, as_), (str(a), as_, hs)):
+                rows = wk['roster'].get(tid, [])
+                bn = [r for r in rows if r[2] == 'Bench']
+                starters = [r for r in rows if r[2] not in ('Bench', 'IR')]
+                if me > opp:
+                    hit = []
+                    for r in starters:
+                        el = ELIG.get(r[2], set())
+                        alts = [b[3] for b in bn if b[1] in el]
+                        alt = max(alts) if alts else max((repl.get(p, 0) for p in el), default=0)
+                        if r[3] - alt > me - opp: hit.append(r[0])
+                    for n in hit: won[(int(w), tid, n)] += 1
+                elif me < opp:
+                    hit = []
+                    for r in starters:
+                        alts = [b[3] for b in bn if b[1] in ELIG.get(r[2], set())]
+                        if alts and max(alts) - r[3] > opp - me: hit.append(r[0])
+                    for n in hit: cost[(int(w), tid, n)] += 1
+    return won, cost
+
+
 def stints(store):
     """Each player's ownership stints (consecutive completed weeks on one fantasy roster) with per-game averages."""
     RW = roster_weeks(store)
     if not RW: return None
+    SW, SC = swings(store)
     norm = lambda s: re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv|v)\b\.?', '', str(s).lower()))
     rzc = {(r[0], r[1]): r[2:12] for r in (store.get('rz') or {}).get('pw', []) if len(r) >= 12}
     rzw = (store.get('rz') or {}).get('through', 0)
@@ -153,7 +195,9 @@ def stints(store):
             out.append([name, pos, rows[-1][8], store['teamMap'][str(tid)], span[0], span[-1], g, starts,
                         round(pts / g, 2) if g else 0, round(pts, 2), o20, o10,
                         sum(r[6] for r in rows), sum(r[7] for r in rows), sum(r[5] for r in rows), int(span[-1] == last),
-                        zc if skill else None])
+                        zc if skill else None,
+                        int(sum(SW.get((w, str(tid), name), 0) for w in span)),
+                        int(sum(SC.get((w, str(tid), name), 0) for w in span))])
             i = j + 1
     out.sort(key=lambda r: -r[8])
     return {'rows': out, 'through': last, 'rzThrough': rzw}
@@ -170,6 +214,40 @@ def trade_avgs(store, trades):
                 return [round(sum(pts) / len(pts), 2) if pts else 0, len(pts)]
             res[(n, name)] = avg(f, lambda w: w < tr['week']) + avg(to, lambda w: w >= tr['week'])
     return res
+
+
+ESPN_ABBR = {'LA': 'LAR', 'WAS': 'WSH'}  # nflverse → ESPN team abbreviations
+
+
+def nfl(store):
+    """NFL regular season from nflverse (schedule, scores, betting spreads, divisions). Keeps the old copy if a download fails."""
+    season = store['settings'].get('season', 2026) if isinstance(store.get('settings'), dict) else 2026
+    def csv_rows(name):
+        local = os.environ.get('NFLDATA_DIR')
+        if local:
+            text = open(os.path.join(local, name), encoding='utf-8').read()
+        else:
+            url = f'https://raw.githubusercontent.com/nflverse/nfldata/master/data/{name}'
+            text = urllib.request.urlopen(url, timeout=60).read().decode('utf-8')
+        import csv
+        return list(csv.DictReader(io.StringIO(text)))
+    try:
+        ab = lambda t: ESPN_ABBR.get(t, t)
+        st = [r for r in csv_rows('standings.csv') if r['season'] == str(season)]
+        if len(st) != 32:  # standings for a new season appear once it starts; fall back to the latest season's divisions
+            latest = max(int(r['season']) for r in csv_rows('standings.csv'))
+            st = [r for r in csv_rows('standings.csv') if r['season'] == str(latest)]
+        teams = sorted([[ab(r['team']), r['conf'], r['division'].split(' ', 1)[1]] for r in st])
+        games = []
+        for r in csv_rows('games.csv'):
+            if r['season'] != str(season) or r['game_type'] != 'REG': continue
+            num = lambda k: float(r[k]) if r.get(k) not in (None, '', 'NA') else None
+            games.append([int(r['week']), ab(r['away_team']), ab(r['home_team']), num('away_score'), num('home_score'),
+                          num('spread_line'), num('total_line')])
+        if len(teams) == 32 and len(games) >= 256:
+            store['nfl'] = {'teams': teams, 'games': games, 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
+    except Exception as e:
+        print('NFL data not refreshed:', e)
 
 
 def players_table(store):
@@ -246,7 +324,7 @@ def build(store):
                 'pulled': lw.get('pulled'), 'lineups': {M[str(t)]: rows for t, rows in (lw.get('lineups') or {}).items()}}
     managers = [{'m': M[t], 'team': store['teams'][t]} for t in store['teams']]
     return {'league': store['league'], 'season': store['season'], 'updated': datetime.date.today().isoformat(),
-            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'odds': {M[str(k)]: v for k, v in (store.get('odds') or {}).get('pct', {}).items()} or None, 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
+            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'nfl': dict(store['nfl'], status=store.get('nflStatus')) if store.get('nfl') else None, 'odds': {M[str(k)]: v for k, v in (store.get('odds') or {}).get('pct', {}).items()} or None, 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
             'games': games, 'optimal': optimal, 'acq': acq, 'pos': pos, 'trades': tsides, 'tradeItems': titems,
             'pickups': pickups, 'snaps': store.get('snaps', []), 'rz': store.get('rz'), 'players': players_table(store), 'stints': stints(store), 'ir': (store.get('ir') or {}).get('names', []), 'live': live, 'liveGames': live_games,
             'snapSource': 'nflverse snap counts (Pro Football Reference), offensive snaps'}
@@ -275,6 +353,8 @@ def main():
             store['ir'] = {'names': wk['ir'], 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
         if isinstance(wk.get('schedule'), list) and len(wk['schedule']) >= 4:
             store['schedule'] = wk['schedule']
+        if isinstance(wk.get('nflStatus'), dict) and len(wk['nflStatus']) == 32:
+            store['nflStatus'] = wk['nflStatus']
         if isinstance(wk.get('odds'), dict) and len(wk['odds']) == 8:
             store['odds'] = {'pct': wk['odds'], 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
         if wk.get('trades'):
@@ -286,6 +366,7 @@ def main():
                     if re.fullmatch(r'\d+', str(x[2])) and o and i < len(o['items']): x[2] = o['items'][i][2]
             store['trades'] = wk['trades']
     if sys.argv[1:] or '--redzone' in sys.argv: snaps(store); redzone(store)
+    nfl(store)
     data = build(store)
     # final sanity: every final week has 8 games
     per = defaultdict(int)

@@ -25,7 +25,7 @@ GitHub may start scheduled runs a few minutes late on busy days. To update right
 
 | File | What it is |
 |---|---|
-| `index.html` | The site page: tabs, tables, charts, the live-score refresh, and the playoff scenario calculator |
+| `index.html` | The site page: Home page, tabs, tables, charts, the live-score refresh, the playoff scenario calculator and the NFL tab |
 | `data.json` | What the page shows. Rebuilt by `update.py` on every run |
 | `store.json` | The full season record (source of truth). Only added to |
 | `espn_week.js` | Reads one week from ESPN (read-only; the league is public, so no sign-in) |
@@ -55,6 +55,41 @@ Pick up to as many managers as there are playoff spots to see whether they can a
   simulation. A team that can still go either way never shows exactly 0% or 100%.
 - **Schedule:** each update saves the full season schedule from ESPN (`sched` in `data.json`), so the calculator works
   with several weeks left.
+
+## Home page
+
+The site opens on a Home page: a welcome message, what's in each tab, when things update, how the numbers are
+worked out (including the normal-distribution assumptions behind the simulations), data sources, and a legend of
+colors, abbreviations and terms. The headline figures at the top appear once you open any other tab.
+
+## Player colors
+
+Player names are red when on injured reserve (ESPN), green when their NFL team has clinched a playoff spot, and gray
+when it has been eliminated (ESPN's official clinch marks, saved with each update as `nfl.status`).
+
+## Wins swung and losses on the bench (Players tab)
+
+- **Wins swung:** in a win, a starter whose points minus his replacement's exceed the winning margin decided the game.
+  The replacement is the best bench player who could fill his slot, or the median bench score at that position if
+  nobody on the bench fits. Each such starter gets 1, so several can share one close game.
+- **Losses on the bench:** in a loss, a starter outscored by a bench player who could have filled his slot, by more
+  than the losing margin. Each such starter gets 1.
+- Counted for every completed game, playoffs included, per stint and for the whole season.
+
+## NFL tab
+
+- **Data:** the 2026 regular-season schedule, scores, betting spreads and divisions from nflverse (`nfl` in
+  `data.json`, refreshed each run), and ESPN's official seeds and clinch marks (x, y, z, *, e).
+- **Chances:** the rest of the season is simulated 10,000 times (5,000 with picks). Each game's margin is drawn from a
+  normal distribution centered on the betting spread when one is posted, otherwise on a rating from each team's point
+  differential (60% of net points per game) plus 1.5 points for home field, with a spread of ±13.5 points.
+- **Tiebreakers:** the NFL's order is applied: division (head-to-head, division record, common games, conference
+  record, strength of victory, strength of schedule) and wild card (head-to-head sweep, conference record, common
+  games with at least 4, strength of victory, strength of schedule), restarting when a multi-team tie is reduced.
+  The final points-based steps are approximated by net points, then a coin flip.
+- **Calculator:** pick up to 7 teams for the chance they all make it, plus the remaining games that move that chance
+  most. **Pick the winners** fixes results and reruns the simulation.
+- Teams are shown in team colors (chosen for readability; lightened in dark mode).
 
 ## Safety
 
