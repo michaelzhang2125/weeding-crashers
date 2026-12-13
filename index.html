@@ -220,6 +220,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .lvt td.pl small{color:var(--mute);font-size:12px}
 .lvt tr.bn td{color:var(--mute)}
 .dot{display:inline-block;flex:none;width:8px;height:8px;min-width:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.lvp{cursor:pointer}.lvp:hover td,.lvp.on td{background:var(--soft)}.lvx td{background:var(--soft);font-size:13px;padding-top:0;white-space:normal;text-align:left}
 .dot.live{background:var(--acc);padding:0;margin:0 6px 0 0;border:0}.dot.done{background:var(--mute)}.dot.pre{background:transparent;border:1.5px solid var(--mute)}.dot.bye{background:var(--line)}
 @media(max-width:700px){.lvt{grid-template-columns:minmax(0,1fr)}}
 th.tip-h{position:relative}
@@ -604,7 +605,8 @@ const wkHi={};{const byW={};for(const g of D.games)(byW[g.w]??=[]).push(g);for(c
 const wkTop=(()=>{const n=Math.max(0,...Object.values(wkHi));return {n,who:M.filter(m=>wkHi[m]===n)};})();
 const ap=allPlay();const lucky=M.slice().sort((a,b)=>ap[b].luck-ap[a].luck)[0];
 $('#figs').innerHTML=[[`${lead.W}–${lead.L}`,`Best record · ${lead.m}`],[f2(topPf.pf),`Most points · ${topPf.m}`],[f2(hi.pts),`High week · ${hi.m}, Wk ${hi.w}`],[sgn(ap[lucky].luck),`Luckiest · ${lucky}`],[`${wkTop.n}`,`Weekly scoring titles · ${wkTop.who.join(', ')}`]].map(([n,l])=>`<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
-if(D.live){const L=D.live;$('#livebar').hidden=false;$('#livebar').innerHTML=`<div class="lh"><a href="#live" style="color:inherit">Week ${esc(L.week)} in progress</a>${L.pulled?` · scores as of ${esc(new Date(L.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</div><div class="lg">${L.games.map(([a,pa,b,pb])=>`<div class="mu"><div><span>${esc(a)}</span><b>${f2(pa)}</b></div><div><span>${esc(b)}</span><b>${f2(pb)}</b></div></div>`).join('')}</div>`;}
+function drawLivebar(){if(!D.live)return;const L=D.live;$('#livebar').hidden=false;$('#livebar').innerHTML=`<div class="lh"><a href="#live" style="color:inherit">Week ${esc(L.week)} in progress</a>${L.pulled?` · ${L.realtime?'live, checked':'scores as of'} ${esc(new Date(L.pulled).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</div><div class="lg">${L.games.map(([a,pa,b,pb])=>`<div class="mu"><div><span>${esc(a)}</span><b>${f2(pa)}</b></div><div><span>${esc(b)}</span><b>${f2(pb)}</b></div></div>`).join('')}</div>`;}
+drawLivebar();
 $('#foot').textContent=`Data: ESPN league "${D.league}" and weekly scores through Week ${lastW}. Bench, positions and trades come from ESPN rosters through Week ${D.throughWeek}. Updated ${D.updated}.`;
 
 /* ---- segmented controls ---- */
@@ -941,6 +943,19 @@ let lvSel=0;
 const projOf=r=>r[5]==='done'?r[3]:r[5]==='live'?Math.max(r[3],r[4]):r[5]==='bye'?r[3]:r[3]+r[4];
 const isStarter=r=>r[0]!=='Bench'&&r[0]!=='IR';
 function teamLive(m){const rows=(D.live?.lineups?.[m])||[];const st=rows.filter(isStarter);return {rows,proj:st.reduce((a,r)=>a+projOf(r),0),left:st.filter(r=>r[5]==='pre'||r[5]==='live').length};}
+const lvOpen=new Set();
+// one player's stat line this week, from ESPN's stat IDs
+function statLine(r){const s=r[7],game=r[8];if(!s)return '<span class="fig-l">Stats show once the page has checked ESPN (within a minute).</span>';
+  const v=id=>+(s[id]||0),n=x=>Math.round(x),parts=[],add=(c,t)=>{if(c)parts.push(t);};
+  const pos=r[2];
+  if(pos==='QB'||v(0))add(v(0),`${n(v(1))}/${n(v(0))}, ${n(v(3))} pass yds, ${n(v(4))} TD${v(20)?`, ${n(v(20))} INT`:''}`);
+  add(v(23),`${n(v(23))} car, ${n(v(24))} rush yds${v(25)?`, ${n(v(25))} TD`:''}`);
+  add(v(58)||v(53),`${n(v(53))}/${n(v(58))} rec, ${n(v(42))} rec yds${v(43)?`, ${n(v(43))} TD`:''}`);
+  add(v(19)+v(26)+v(44),`${n(v(19)+v(26)+v(44))} two-point`);
+  add(v(72),`${n(v(72))} fumble${v(72)>1?'s':''} lost`);
+  if(pos==='K')add(v(84)||v(87),`FG ${n(v(83))}/${n(v(84))}, XP ${n(v(86))}/${n(v(87))}`);
+  if(pos==='D/ST')parts.push(`${n(v(99))} sacks, ${n(v(95))} INT, ${n(v(96))} fum rec, ${n(v(120))} pts allowed`);
+  return `${parts.length?parts.map(esc).join(' · '):'No stats yet'}${game?` <span class="fig-l">· ${esc(game)}</span>`:''}`;}
 function drawLive(){const L=D.live;
   if(!L){$('#lv-h').textContent='Live scores';$('#lv-l').textContent='No week is in progress right now. The next week’s matchups appear here once the current week is completed.';$('#lv-g').innerHTML='';$('#lv-d').innerHTML='';$('#lv-n').textContent='';return;}
   $('#lv-h').textContent=`Week ${L.week} · live scores`;
@@ -948,16 +963,24 @@ function drawLive(){const L=D.live;
   $('#lv-g').innerHTML=L.games.map(([a,pa,b,pb],i)=>{const A=teamLive(a),B=teamLive(b);const t=A.proj+B.proj>0?A.proj/(A.proj+B.proj):.5;
     return `<button type="button" class="lvc" data-i="${i}" aria-pressed="${i===lvSel}"><div class="row"><span class="${pa>pb?'lead':''}">${esc(a)}</span><span class="sc">${f2(pa)}</span></div><div class="row"><span class="${pb>pa?'lead':''}">${esc(b)}</span><span class="sc">${f2(pb)}</span></div><div class="wp"><span style="width:${t*100}%;background:${col[a]}"></span><span style="width:${(1-t)*100}%;background:${col[b]}"></span></div><div class="row pj"><span>proj ${f1(A.proj)} · ${A.left} left</span><span>proj ${f1(B.proj)} · ${B.left} left</span></div></button>`;}).join('');
   const [a,pa,b,pb]=L.games[lvSel]||L.games[0];
-  const tr=r=>`<tr class="${isStarter(r)?'':'bn'}"><td class="sl">${esc(r[0]==='Bench'?'BN':r[0])}</td><td class="pl"><span class="dot ${esc(r[5])}"></span>${pn(r[1])} <small>${esc(r[2])} · ${esc(r[6])}</small></td><td>${f2(r[3])}</td><td class="fig-l">${f1(r[4])}</td></tr>`;
+  const tr=r=>{const k=r[1],open=lvOpen.has(k);return `<tr class="${isStarter(r)?'':'bn'} lvp${open?' on':''}" data-p="${esc(k)}" tabindex="0" title="Show stats"><td class="sl">${esc(r[0]==='Bench'?'BN':r[0])}</td><td class="pl"><span class="dot ${esc(r[5])}"></span>${pn(r[1])} <small>${esc(r[2])} · ${esc(r[6])}</small></td><td>${f2(r[3])}</td><td class="fig-l">${f1(r[4])}</td></tr>${open?`<tr class="lvx"><td></td><td colspan="3">${statLine(r)}</td></tr>`:''}`;};
   const side=(m,score)=>{const T=teamLive(m);const st=T.rows.filter(isStarter),bn=T.rows.filter(r=>r[0]==='Bench'),ir=T.rows.filter(r=>r[0]==='IR');
     return `<div><h3>${esc(m)} <small>${f2(score)} · proj ${f1(T.proj)}</small></h3><div class="scroll"><table><thead><tr><th class="l">Slot</th><th class="l">Player</th><th>Pts</th><th>Proj</th></tr></thead><tbody>${st.map(tr).join('')}<tr><td colspan="4" class="l fig-l" style="padding-top:12px">Bench</td></tr>${bn.map(tr).join('')}${ir.length?`<tr><td colspan="4" class="l fig-l" style="padding-top:12px">Injured reserve</td></tr>${ir.map(tr).join('')}`:''}</tbody></table></div></div>`;};
-  $('#lv-d').innerHTML=`<div class="lvt">${side(a,pa)}${side(b,pb)}</div><p class="note"><span class="dot pre"></span>not started &nbsp; <span class="dot live"></span>playing &nbsp; <span class="dot done"></span>finished &nbsp; <span class="ir">red</span> = on injured reserve · <span class="nfl-in">green</span> = NFL team clinched playoffs · <span class="nfl-out">gray</span> = NFL team eliminated</p>`;}
+  $('#lv-d').innerHTML=`<div class="lvt">${side(a,pa)}${side(b,pb)}</div><p class="note"><span class="dot pre"></span>not started &nbsp; <span class="dot live"></span>playing &nbsp; <span class="dot done"></span>finished &nbsp; <span class="ir">red</span> = on injured reserve · <span class="nfl-in">green</span> = NFL team clinched playoffs · <span class="nfl-out">gray</span> = NFL team eliminated · click a player for his stats this week</p>`;}
+$('#lv-d').onclick=e=>{const t=e.target.closest('tr.lvp');if(!t)return;const k=t.dataset.p;lvOpen.has(k)?lvOpen.delete(k):lvOpen.add(k);drawLive();};
+$('#lv-d').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.lvp')){e.preventDefault();e.target.click();}};
 $('#lv-g').onclick=e=>{const c=e.target.closest('.lvc');if(!c)return;lvSel=+c.dataset.i;drawLive();};
 
 /* ---- real-time live scores: the page reads ESPN itself (public league) ---- */
 const ESPN='https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/2026';
 const LSLOT={0:'QB',2:'RB',4:'WR',6:'TE',16:'D/ST',17:'K',20:'Bench',21:'IR',23:'FLEX'},LPOS={1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'D/ST'},LORD={QB:0,RB:1,WR:2,TE:3,FLEX:4,'D/ST':5,K:6,Bench:7,IR:8};
 let proSched=null,liveBusy=false;
+// the player's NFL game this week: opponent and kickoff / in progress / final
+function gameTxt(id){const s=proSched?.[id],g=s?.g;if(!g)return 'Bye week';const home=g.homeProTeamId===id,opp=proSched[home?g.awayProTeamId:g.homeProTeamId]?.abbrev||'';
+  const vs=`${home?'vs':'@'} ${opp}`,now=Date.now();
+  if(g.statsOfficial||now>g.date+4.5*36e5)return `${vs} · final`;
+  if(now<g.date)return `${vs} · ${new Date(g.date).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}`;
+  return `${vs} · in progress`;}
 async function livePoll(){if(!D.live||!D.tids||liveBusy||document.hidden)return;liveBusy=true;
   try{const W=+D.live.week,get=async q=>{const r=await fetch(ESPN+q,{credentials:'omit'});if(!r.ok)throw new Error(r.status);return r.json();};
     if(!proSched){const ps=await get('?view=proTeamSchedules_wl');proSched={};for(const t of (ps.settings?.proTeams||[]))proSched[t.id]={abbrev:t.abbrev,g:(t.proGamesByScoringPeriod||{})[W]?.[0]};}
@@ -967,10 +990,10 @@ async function livePoll(){if(!D.live||!D.tids||liveBusy||document.hidden)return;
     const lineups={};
     for(const t of ro.teams||[]){const m=D.tids[String(t.id)];if(!m)continue;
       lineups[m]=t.roster.entries.map(e=>{const p=e.playerPoolEntry.player,s=(p.stats||[]).find(x=>x.scoringPeriodId===W&&x.statSourceId===0&&x.statSplitTypeId===1),pj=(p.stats||[]).find(x=>x.scoringPeriodId===W&&x.statSourceId===1);
-        return [LSLOT[e.lineupSlotId]??String(e.lineupSlotId),p.fullName,LPOS[p.defaultPositionId]||'?',Math.round((s?.appliedTotal||0)*100)/100,Math.round((pj?.appliedTotal||0)*100)/100,status(p.proTeamId),proSched[p.proTeamId]?.abbrev||''];})
+        return [LSLOT[e.lineupSlotId]??String(e.lineupSlotId),p.fullName,LPOS[p.defaultPositionId]||'?',Math.round((s?.appliedTotal||0)*100)/100,Math.round((pj?.appliedTotal||0)*100)/100,status(p.proTeamId),proSched[p.proTeamId]?.abbrev||'',s?.stats||{},gameTxt(p.proTeamId)];})
         .sort((a,b)=>(LORD[a[0]]??9)-(LORD[b[0]]??9)||b[3]-a[3]);}
     const games=(ms.schedule||[]).filter(g=>g.matchupPeriodId===W).map(g=>[D.tids[String(g.home?.teamId)],Math.round((g.home?.totalPointsLive??g.home?.totalPoints??0)*100)/100,D.tids[String(g.away?.teamId)],Math.round((g.away?.totalPointsLive??g.away?.totalPoints??0)*100)/100]);
-    if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();}
+    if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();drawLivebar();}
   }catch(e){console.warn('Live scores could not be refreshed from ESPN',e);}finally{liveBusy=false;}}
 if(D.tids)fetch(ESPN+'/segments/0/leagues/733858481?view=mStandings',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const o={};for(const t of j.teams||[]){const m=D.tids[String(t.id)];if(m)o[m]=t.currentSimulationResults?.playoffPct??null;}if(Object.keys(o).length===8){ODDS=o;drawPlayoffs();}}).catch(()=>{});
 if(D.live&&D.tids){livePoll();setInterval(livePoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll();});}
