@@ -60,6 +60,15 @@ Pick up to as many managers as there are playoff spots to see whether they can a
 - **Schedule:** each update saves the full season schedule from ESPN (`sched` in `data.json`), so the calculator works
   with several weeks left.
 
+## Championship and beer mile odds (Playoffs tab, after the regular season)
+
+Once the regular season ends, the playoff scenario calculator and "pick the winners" are hidden (nothing is left to
+pick) and two tables take their place: **Championship odds, week by week** (the four playoff teams' title odds after
+Week 14, the semifinals, Week 16 and the final) and **Beer mile odds, week by week** (the four consolation teams' odds
+of finishing 8th: lose the consolation semifinal, then lose the two-week 7th-place game). Both use the same model as the
+headline below (`bracketOdds()` in `index.html`), counting real results and the final's running total as weeks finish.
+During the regular season the scenario calculator shows as before.
+
 ## Championship odds (headline)
 
 After the regular season the headline follows the fantasy playoffs:
