@@ -60,6 +60,21 @@ Pick up to as many managers as there are playoff spots to see whether they can a
 - **Schedule:** each update saves the full season schedule from ESPN (`sched` in `data.json`), so the calculator works
   with several weeks left.
 
+## Championship odds (headline)
+
+After the regular season the headline follows the fantasy playoffs:
+- Semifinal week: "Fantasy Playoffs Set; Jackson favored to win at +142"
+- After the semifinals: "Jackson v Michael Final; Michael favored to win at −102"
+- After the first week of the two-week final: "…; Jackson favored to win at −256, change from +102 odds last week"
+- After the final: "Michael wins 2026 Weeding Crashers"
+
+How the odds are set (`titleHeadline()` in `index.html`): each playoff team's rating is 25% its average points per
+game and 75% (league average + its average point differential), from regular-season weeks only. Weekly scores are the
+rating plus a normal swing with the league's pooled week-to-week standard deviation (about 24 points in 2026). A one-week
+game is P = Φ(rating gap / (SD·√2)); the two-week final is Φ(gap / SD); after its first week, Φ((lead + gap) / (SD·√2)).
+Title odds combine the semifinal and the possible finals exactly (no simulation). Shown as American odds (+142, −150).
+The headline only moves on when ESPN marks a week final.
+
 ## Home page
 
 The site opens on a Home page: a welcome message, what's in each tab, when things update, how the numbers are
