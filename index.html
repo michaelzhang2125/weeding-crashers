@@ -10,10 +10,10 @@
 /* VOICE work: a league office report, dense and ordered like a sports desk
    IDEA the league's printed weekly bulletin: standings board up top, sections as tabs
    PICTURE each tab opens with its board or chart full width (standings, bracket, swap grid, charts)
-   COLOUR sky #4fb3e8 band, ink #10223a, orange #ff7a1a for what matters, eight team colours for lines
+   COLOUR sky #4fb3e8 band, ink #10223a, cyan #0891b2 (#22c7e8 dark) for what matters, eight team colours for lines
    TYPE Outfit 600 for titles and figures, Inter for text and tables
    LAYOUT sky band with finding + figure row, sticky tab row, one section at a time; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dfe6ee,#22344b);--soft:light-dark(#f2f6fa,#12233a);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#eaf6ff);--hdr:light-dark(#faf7ef,#0f2340);--hdrink:light-dark(#14295c,#e8eef6);--acc:#ff7a1a;--good:light-dark(#137a4b,#4fd18f);--bad:light-dark(#c0392b,#ff7d6e);--hi:light-dark(#e8f4fd,#173a58)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dfe6ee,#22344b);--soft:light-dark(#f2f6fa,#12233a);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#eaf6ff);--hdr:light-dark(#faf7ef,#0f2340);--hdrink:light-dark(#14295c,#e8eef6);--acc:light-dark(#0891b2,#22c7e8);--good:light-dark(#137a4b,#4fd18f);--bad:light-dark(#c0392b,#ff7d6e);--hi:light-dark(#e8f4fd,#173a58)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -23,7 +23,7 @@ h1,h2,h3,.fig-n{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
 .band{padding:clamp(22px,3.5vw,44px) max(4vw,16px)}
 .top{background:var(--hdr);color:var(--hdrink);border-bottom:1px solid var(--line)}
 .top .league{font:600 15px Outfit,sans-serif;opacity:.85}
-.top h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:.2em 0 .5em;text-wrap:balance;max-width:24ch}
+.top h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:.2em 0 .5em;text-wrap:pretty}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-top:2px solid currentColor}
 .figs div{padding:10px 14px 4px 0}
 .live{margin-top:18px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)}
@@ -422,7 +422,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <h2 id="tr-h">Trades &amp; pickups</h2>
     <p class="lede">Where each team's starting points come from, every trade judged by net gain, and the best waiver pickups.</p>
     <div class="scroll"><table id="src-t"></table></div>
-    <p class="note"><span class="sw" style="background:var(--sky)"></span> Drafted &nbsp; <span class="sw" style="background:var(--acc)"></span> Waiver/FA &nbsp; <span class="sw" style="background:#8e5bd8"></span> Trade</p>
+    <p class="note"><span class="sw" style="background:var(--sky)"></span> Drafted &nbsp; <span class="sw" style="background:#ff7a1a"></span> Waiver/FA &nbsp; <span class="sw" style="background:#8e5bd8"></span> Trade</p>
     <p class="note">Net gain, each week after a trade: your starters' actual points minus what your lineup would have scored without the trade (received players out, given-up players back, each vacated slot filled by the best eligible player you'd have had). Both sides can gain. In each trade card, <b>Avg with old team</b> and <b>Avg with new team</b> are the player's fantasy points per start for the team that traded him away (before the trade) and the team that got him (after); 0 if he never started for that team.</p>
     <h3>Trades</h3>
     <div id="tr-list"></div>
@@ -600,7 +600,13 @@ const tot=reg.reduce((s,r)=>s+r.W+r.L+r.T,0)/2;
 const left=S.regWeeks-Math.min(lastW,S.regWeeks);
 const lead=reg[0];
 const clinched=seedInfo().filter(x=>x.status==='ok').length;
+// size the headline so one line spans the stats row below it (28–72px); phones keep the normal size and wrap
+function fitHeadline(){const el=$('#finding'),row=el?.parentElement?.querySelector('.figs');if(!el||!row)return;el.style.fontSize='';el.style.whiteSpace='nowrap';el.style.display='inline-block';
+  const base=parseFloat(getComputedStyle(el).fontSize),w=el.getBoundingClientRect().width,target=row.getBoundingClientRect().width;el.style.whiteSpace='';el.style.display='';
+  if(!w||!target)return;const fs=base*target/w;if(fs>=28)el.style.fontSize=Math.min(fs,72)+'px';}
+addEventListener('resize',fitHeadline);document.fonts?.ready.then(fitHeadline);
 $('#finding').textContent=lastW>=S.regWeeks?titleHeadline():`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
+fitHeadline();
 /* Championship odds for the headline, from the regular season only.
    Rating = 25% points scored per game + 75% (league average + point differential per game).
    A weekly score = rating + a swing with the league-wide spread (SD) of weekly scores around each team's average.
@@ -705,7 +711,7 @@ function tradeAvgTable(n){const it=(D.tradeItems||[]).filter(x=>x[0]===n);if(!it
   const c=(v,s)=>s?`${f1(v)} <span class="fig-l">(${s} start${s===1?'':'s'})</span>`:'<span class="fig-l">0.0 (no starts)</span>';
   return `<div class="scroll"><table class="tavg"><thead><tr><th class="l">Player</th><th class="l">From → to</th><th>Avg with old team</th><th>Avg with new team</th></tr></thead><tbody>${it.map(x=>`<tr><td class="l"><b>${pn(x[1])}</b></td><td class="l">${esc(x[2])} → ${esc(x[3])}</td><td>${c(x[6],x[7])}</td><td>${c(x[8],x[9])}</td></tr>`).join('')}</tbody></table></div>`;}
 function drawTrades(){const rows=M.map(m=>{let d=0,wv=0,t=0,g=0;for(const w in ACQ){const a=ACQ[w][m];if(a){d+=a.d;wv+=a.wv;t+=a.t;g+=a.g;}}return {m,d,wv,t,g,s:d+wv+t};});
-  $('#src-t').innerHTML=`<thead><tr><th class="l">Manager</th><th class="l" style="min-width:180px">Split</th><th>Drafted</th><th>Waiver/FA</th><th>Trade</th><th>Trade net gain</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l"><b>${esc(r.m)}</b></td><td class="l"><div class="stackbar" title="Drafted / waiver / trade"><span style="width:${r.d/r.s*100}%;background:var(--sky)"></span><span style="width:${r.wv/r.s*100}%;background:var(--acc)"></span><span style="width:${r.t/r.s*100}%;background:#8e5bd8"></span></div></td><td>${f2(r.d)} <span class="fig-l">${(r.d/r.s*100).toFixed(0)}%</span></td><td>${f2(r.wv)} <span class="fig-l">${(r.wv/r.s*100).toFixed(0)}%</span></td><td>${f2(r.t)} <span class="fig-l">${(r.t/r.s*100).toFixed(0)}%</span></td><td class="${r.g>0.004?'pos':r.g<-0.004?'neg':''}">${sgn(r.g)}</td></tr>`).join('')}</tbody>`;
+  $('#src-t').innerHTML=`<thead><tr><th class="l">Manager</th><th class="l" style="min-width:180px">Split</th><th>Drafted</th><th>Waiver/FA</th><th>Trade</th><th>Trade net gain</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l"><b>${esc(r.m)}</b></td><td class="l"><div class="stackbar" title="Drafted / waiver / trade"><span style="width:${r.d/r.s*100}%;background:var(--sky)"></span><span style="width:${r.wv/r.s*100}%;background:#ff7a1a"></span><span style="width:${r.t/r.s*100}%;background:#8e5bd8"></span></div></td><td>${f2(r.d)} <span class="fig-l">${(r.d/r.s*100).toFixed(0)}%</span></td><td>${f2(r.wv)} <span class="fig-l">${(r.wv/r.s*100).toFixed(0)}%</span></td><td>${f2(r.t)} <span class="fig-l">${(r.t/r.s*100).toFixed(0)}%</span></td><td class="${r.g>0.004?'pos':r.g<-0.004?'neg':''}">${sgn(r.g)}</td></tr>`).join('')}</tbody>`;
   const byN={};for(const t of D.trades)(byN[t.n]??=[]).push(t);
   $('#tr-list').innerHTML=Object.keys(byN).sort((a,b)=>b-a).map(n=>{const [x,y]=byN[n];const diff=x.gain-y.gain;const edge=Math.abs(diff)<0.005?'Even so far':`Edge: ${diff>0?x.m:y.m} by ${f1(Math.abs(diff))}`;
     return `<div class="trade"><div class="meta">Trade ${n} · ${esc(x.date)} · counted from Week ${x.week} (${x.weeks} week${x.weeks===1?'':'s'} of results) · <b>${esc(edge)}</b></div><div class="sides">${[x,y].map(s=>`<div><div class="who">${esc(s.m)} <span class="g ${s.gain>0.004?'pos':s.gain<-0.004?'neg':''}">${sgn(s.gain)}</span></div><p><b>Got:</b> ${pns(s.got)}</p><p><b>Gave:</b> ${pns(s.gave)}</p><p class="fig-l">Starter points from players received: ${f2(s.rawIn)}</p></div>`).join('')}</div>${tradeAvgTable(+n)}</div>`;}).join('');
