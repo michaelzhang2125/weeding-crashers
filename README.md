@@ -35,7 +35,10 @@ GitHub may start scheduled runs a few minutes late on busy days. To update right
 | `.github/workflows/update.yml` | The schedule and deploy steps |
 | `REBUILD.md` | Step-by-step guide to recreating the tracker for a new league or season |
 
-## Playoff scenarios (Playoffs tab)
+## Playoffs tab, during the regular season: playoff scenarios
+
+Shown until the regular season ends; after that this whole section (calculator and "pick the winners") is replaced by
+team ratings and odds (next section), since nothing is left to pick.
 
 Pick up to as many managers as there are playoff spots to see whether they can all make it.
 
@@ -60,31 +63,36 @@ Pick up to as many managers as there are playoff spots to see whether they can a
 - **Schedule:** each update saves the full season schedule from ESPN (`sched` in `data.json`), so the calculator works
   with several weeks left.
 
-## Championship and beer mile odds (Playoffs tab, after the regular season)
+## Playoffs tab, after the regular season: team ratings and odds
 
-Once the regular season ends, the playoff scenario calculator and "pick the winners" are hidden (nothing is left to
-pick) and two tables take their place: **Championship odds, week by week** (the four playoff teams' title odds after
-Week 14, the semifinals and Week 16; a team that's knocked out shows 0, and the headline names the champion) and **Beer mile odds, week by week** (the four consolation teams' odds
-of finishing 8th: lose the consolation semifinal, then lose the two-week 7th-place game; 0 once a team is safe). Both use the same model as the
-headline below (`bracketOdds()` in `index.html`), counting real results and the final's running total as weeks finish.
-During the regular season the scenario calculator shows as before.
+Once ESPN marks the last regular-season week final, the playoff scenarios section is hidden and three tables take its
+place (all in `index.html`):
 
-## Championship odds (headline)
+- **Team ratings** (`teamRatings(from, to)`): each team's points for, against and margin per game, and three ratings
+  side by side: regular season (Weeks 1–14), playoffs (completed playoff weeks only) and overall (every completed week).
+  Rating = 25% points per game + 75% (league average + point differential per game); e.g. Jackson's 2026 regular season,
+  130.7 scored and 107.5 allowed against a 126.5 league average, rates 143.9.
+- **Championship odds, week by week** (`bracketOdds()`, mode `win`): the four playoff teams' title odds after the last
+  regular-season week, after the semifinals and after the first week of the two-week final. A team knocked out shows 0;
+  the headline names the champion.
+- **Beer mile odds, week by week** (mode `lose`): the four consolation teams' odds of finishing 8th (lose the consolation
+  semifinal, then the two-week 7th-place game). 0 once a team is safe.
 
-After the regular season the headline follows the fantasy playoffs:
+**How the odds are set:** each column uses the overall rating through that week (so playoff weeks count once they
+finish). A weekly score is the rating plus a normal swing with the league's pooled week-to-week standard deviation
+(about 24 points in 2026). Team x outscores y over n remaining weeks, already leading by L, with probability
+Φ((L + n·gap) / (SD·√(2n))): a one-week game is Φ(gap / (SD·√2)) and the two-week final Φ(gap / SD). With four teams the
+semifinal and the possible finals combine exactly (no simulation). Shown as American odds (+142, −150).
+
+### Headline (same model, after the regular season)
+
 - Semifinal week: "Fantasy Playoffs Set; Jackson favored to win at +142"
 - After the semifinals: "Jackson v Michael Final; Michael favored to win at −102"
 - After the first week of the two-week final: "…; Jackson favored to win at −256, change from +102 odds last week"
 - After the final: "Michael wins 2026 Weeding Crashers"
 
-How the odds are set (`titleHeadline()` in `index.html`): each team's rating is 25% its average points per
-game and 75% (league average + its average point differential), from every completed week through the week being
-judged (regular season, then playoff weeks as they finish; `teamRatings(from, to)`). The Playoffs tab's **Team ratings**
-table shows regular-season, playoff and overall ratings side by side. Weekly scores are the
-rating plus a normal swing with the league's pooled week-to-week standard deviation (about 24 points in 2026). A one-week
-game is P = Φ(rating gap / (SD·√2)); the two-week final is Φ(gap / SD); after its first week, Φ((lead + gap) / (SD·√2)).
-Title odds combine the semifinal and the possible finals exactly (no simulation). Shown as American odds (+142, −150).
-The headline only moves on when ESPN marks a week final.
+The headline (`titleHeadline()`) only moves on when ESPN marks a week final. During the regular season it shows the
+record leader and how many playoff spots are still open.
 
 ## Home page
 

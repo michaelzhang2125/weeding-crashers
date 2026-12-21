@@ -144,7 +144,9 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 
 ## 6. Playoff calculators
 
-### Fantasy
+### Fantasy, during the regular season: scenario calculator
+
+Shown until the last regular-season week is final, then replaced by ratings and odds (below).
 
 - **Paths:** every remaining game has 3 outcomes (win, loss, tie = half a win). All 3^n combinations are checked when n ≤ 13 (the last 3 weeks of an 8-team league). Ties in wins go to total points, so a path can carry conditions like "A outscores B by more than X" (X = current PF gap; "outscore" = total points over the remaining regular-season weeks). Paths are merged so that games that don't matter drop out.
 - **Clinched / eliminated:** exact, from the same enumeration (in under every combination / under none even with every tiebreak).
@@ -171,12 +173,14 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 - Super Bowl name and site: the Roman numeral is worked out from the season (2026 → LXI). The stadium comes from nflverse's `stadium` column once the game is scheduled; until then `SB_SITES` in `index.html` holds the NFL's announced site and date (2026: SoFi Stadium, Inglewood, California, Feb 14, 2027). Add the next season's entry when the league announces it.
 - The scores tab adds the rounds to its week list; ESPN's scoreboard uses `seasontype=3` with weeks 1, 2, 3 and 5 (week 4 is the Pro Bowl).
 
-### Fantasy championship odds (headline)
+### Fantasy, after the regular season: team ratings and odds (replace the calculator)
 
-- After the regular season, the headline shows the title favorite: "Playoffs Set; X favored to win at +142", then "A v B Final; X favored to win at −102", then "…, change from +102 odds last week" after the first week of a two-week final, then "X wins {season} {league}".
-- Rating = 25% points for per game + 75% (league average + point differential per game), from every completed week through the week being judged (regular season, then playoff weeks as they finish). `teamRatings(from, to)` also feeds a Team ratings table (regular season, playoffs, overall) on the Playoffs tab. The weights were the commissioner's choice; points for alone predicts slightly better, since points against is outside a team's control.
-- Weekly score ~ Normal(rating, pooled SD of weekly scores around each team's average). One week: Φ(gap/(SD√2)); two-week total: Φ(gap/SD); with a lead after week one: Φ((lead+gap)/(SD√2)). Exact for 4 teams; American odds format.
-- The same model fills two week-by-week tables on the Playoffs tab after the regular season (they replace the scenario calculator, which has nothing left to pick): title odds for seeds 1–4, and beer mile (8th place) odds for seeds 5–8. `bracketOdds(four, mode, upto)` handles both: mode `win` = win the semifinal and the final; mode `lose` = lose the semifinal and the losers' final. Columns: after the last regular-season week, after the semifinals, and after the first week of the final (nothing is left to change after the last week). Teams that can't reach the outcome show 0. Each column counts real results through that week; a two-week final with n weeks left and lead L uses Φ((L + n·gap)/(SD·√(2n))).
+Once the last regular-season week is final, the scenario calculator and "pick the winners" are hidden and these take their place on the Playoffs tab:
+
+- **Team ratings table** (`teamRatings(from, to)`): points for, against and margin per game; a rating for the regular season, for completed playoff weeks, and overall. Rating = 25% points for per game + 75% (league average + point differential per game). The weights were the commissioner's choice; points for alone predicts slightly better, since points against is outside a team's control.
+- **Championship odds, week by week** (seeds 1–4) and **beer mile odds, week by week** (seeds 5–8, chance of finishing 8th). `bracketOdds(four, mode, upto)`: mode `win` = win the semifinal and the final; mode `lose` = lose the semifinal and the losers' final. Columns: after the last regular-season week, after the semifinals, after the first week of the final (nothing changes after the last week). Teams that can't reach the outcome show 0.
+- **Model:** each column uses the overall rating through that week. Weekly score ~ Normal(rating, pooled SD of weekly scores around each team's average). x beats y over n remaining weeks with lead L: Φ((L + n·gap)/(SD·√(2n))); one week Φ(gap/(SD√2)), two-week total Φ(gap/SD). Exact for 4 teams; American odds format.
+- **Headline** (same model): "Playoffs Set; X favored to win at +142", then "A v B Final; X favored to win at −102", then "…, change from +102 odds last week" after the first week of a two-week final, then "X wins {season} {league}". It moves on only when ESPN marks a week final.
 - Uses the league's playoff settings (`semis`, `finals` weeks and 4 playoff teams); a league with 6 playoff teams or one-week finals needs the formula adjusted.
 
 ### Improvement planned for next season
