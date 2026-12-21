@@ -77,8 +77,10 @@ After the regular season the headline follows the fantasy playoffs:
 - After the first week of the two-week final: "…; Jackson favored to win at −256, change from +102 odds last week"
 - After the final: "Michael wins 2026 Weeding Crashers"
 
-How the odds are set (`titleHeadline()` in `index.html`): each playoff team's rating is 25% its average points per
-game and 75% (league average + its average point differential), from regular-season weeks only. Weekly scores are the
+How the odds are set (`titleHeadline()` in `index.html`): each team's rating is 25% its average points per
+game and 75% (league average + its average point differential), from every completed week through the week being
+judged (regular season, then playoff weeks as they finish; `teamRatings(from, to)`). The Playoffs tab's **Team ratings**
+table shows regular-season, playoff and overall ratings side by side. Weekly scores are the
 rating plus a normal swing with the league's pooled week-to-week standard deviation (about 24 points in 2026). A one-week
 game is P = Φ(rating gap / (SD·√2)); the two-week final is Φ(gap / SD); after its first week, Φ((lead + gap) / (SD·√2)).
 Title odds combine the semifinal and the possible finals exactly (no simulation). Shown as American odds (+142, −150).

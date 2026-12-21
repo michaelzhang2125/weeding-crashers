@@ -305,7 +305,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <dt>Wins swung and losses on the bench</dt><dd>Wins swung: wins a player decided, meaning his points minus his replacement’s were more than the winning margin. The replacement is the best bench player who could fill his slot, or a typical bench score at the position. Losses on the bench: losses a benched teammate would have turned into wins by starting instead. Each counts 1 per game, and several starters can share one game.</dd>
           <dt>Playoff scenario paths</dt><dd>Every remaining fantasy game can be a win, a loss or a tie, so the calculator checks every possible set of results and lists the ones that get the chosen managers in. Ties in wins go to total points, so some paths also need one team to outscore another by a set amount. Picking winners below the calculator fixes those games, so only matching combinations are checked and the chances are re-simulated with your picks; that also lets paths appear before the last 3 weeks.</dd>
           <dt>Playoff chances (fantasy)</dt><dd>The rest of the regular season is simulated 20,000 times. <b>Assumption:</b> each team’s weekly score follows a normal (bell-curve) distribution with its own season average and spread, independent from week to week and from other teams. A team with fewer than 4 games uses the league-wide spread. The simulation doesn’t know about injuries, byes or lineup changes. ESPN’s own estimate is shown alongside.</dd>
-          <dt>Championship and beer mile odds</dt><dd>Once the regular season ends, the headline names the favorite to win the title, and the Playoffs tab shows each team’s odds after every week: title odds for the main bracket, and odds of finishing 8th and running the beer mile for the consolation bracket (lose the consolation semifinal, then lose the two-week 7th-place game). Each playoff team gets a rating from the regular season: 25% its average points scored and 75% its point differential (the league average plus its average margin per game). A week’s score is the rating plus a random swing the size of the league’s usual week-to-week spread, so a one-week game is won by the higher-rated team more often but not always. The two-week final adds both weeks, which favors the better team a little more; after its first week the real lead is counted too. Title odds = chance of winning the semifinal × chance of beating whichever team comes out of the other semifinal. Odds are shown sportsbook-style: +142 means a $100 bet would win $142 (a 41% chance); −150 means you’d bet $150 to win $100 (60%). <b>Assumption:</b> only regular-season results count, with no adjustment for injuries or lineup changes.</dd>
+          <dt>Championship and beer mile odds</dt><dd>Once the regular season ends, the headline names the favorite to win the title, and the Playoffs tab shows each team’s odds after every week: title odds for the main bracket, and odds of finishing 8th and running the beer mile for the consolation bracket (lose the consolation semifinal, then lose the two-week 7th-place game). Each team gets a rating: 25% its average points scored and 75% its point differential (the league average plus its average margin per game), from every completed week so far: the regular season, then each playoff week as it finishes. The Team ratings table on the Playoffs tab shows the regular-season, playoff and overall ratings separately. A week’s score is the rating plus a random swing the size of the league’s usual week-to-week spread, so a one-week game is won by the higher-rated team more often but not always. The two-week final adds both weeks, which favors the better team a little more; after its first week the real lead is counted too. Title odds = chance of winning the semifinal × chance of beating whichever team comes out of the other semifinal. Odds are shown sportsbook-style: +142 means a $100 bet would win $142 (a 41% chance); −150 means you’d bet $150 to win $100 (60%). <b>Assumption:</b> no adjustment for injuries or lineup changes.</dd>
           <dt>Playoff chances (NFL)</dt><dd>The rest of the NFL season is simulated 10,000 times. <b>Assumption:</b> each game’s margin follows a normal distribution centered on the betting spread when one is posted (otherwise a rating from point differential, plus 1.5 points for home field), with a spread of ±13.5 points; games are independent. Ties in the standings use the NFL’s tiebreakers in order, with the last points-based steps approximated by net points.</dd>
           <dt>&lt;0.1% and &gt;99.9%</dt><dd>A team that can still go either way is never shown as exactly 0% or 100%. Exact 0% and 100% are used only once something is mathematically settled.</dd>
         </dl>
@@ -387,9 +387,12 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <div class="scroll"><table id="po-t"></table></div>
     <h3 id="br-h">Brackets</h3>
     <div id="br"></div>
+    <h3 id="rt-h">Team ratings</h3>
+    <p class="lede">The ratings behind the championship and beer mile odds. Rating = 25% points scored per game + 75% (league average + point differential per game), so a team that outscores its opponents by 10 a game is rated about 7.5 points above average. Each is shown separately for the regular season, the playoffs so far and the whole season; the odds use the whole-season rating through each week.</p>
+    <div class="scroll"><table id="rt-t"></table></div>
     <div id="odds-wrap" hidden>
     <h3 id="od-h">Championship odds, week by week</h3>
-    <p class="lede">Each playoff team’s odds to win the title, as they stood after each week. A team knocked out shows 0; the headline names the champion after Week 17. Ratings come from the regular season only (25% points scored, 75% point differential); after each week the real results and the final’s running total are counted.</p>
+    <p class="lede">Each playoff team’s odds to win the title, as they stood after each week. A team knocked out shows 0; the headline names the champion after Week 17. Ratings use every completed week through that column (25% points scored, 75% point differential; see Team ratings above), and each week’s real results and the final’s running total are counted.</p>
     <div class="scroll"><table id="od-t"></table></div>
     <h3>Beer mile odds, week by week</h3>
     <p class="lede">Odds of finishing 8th and running the beer mile, for the four teams in the consolation bracket. The losers of the consolation semifinals play the two-week 7th-place game; its loser runs. A team that can no longer finish 8th shows 0.</p>
@@ -618,21 +621,24 @@ function fitHeadline(){const el=$('#finding'),row=el?.parentElement?.querySelect
 addEventListener('resize',fitHeadline);document.fonts?.ready.then(fitHeadline);
 $('#finding').textContent=lastW>=S.regWeeks?titleHeadline():`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
 fitHeadline();
-/* Playoff odds, from the regular season only.
+/* Playoff odds. Ratings use every completed week up to the one being judged (regular season, then playoff weeks as they finish).
    Rating = 25% points scored per game + 75% (league average + point differential per game).
    A weekly score = rating + a swing with the league-wide spread (SD) of weekly scores around each team's average.
    Team x outscores y over n remaining weeks, already leading by L: P = Phi((L + n*(rx-ry)) / (SD*sqrt(2n))).
    So a one-week game is Phi(diff/(SD*sqrt2)), the two-week final Phi(diff/SD). Exact for a 4-team bracket. */
-function odModel(){if(odModel.c)return odModel.c;const R=S.regWeeks,Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
-  const pf={},pa={};{const byMu={};for(const g of D.games)if(g.w<=R)(byMu[g.w+'|'+g.mu]??=[]).push(g);
-    for(const v of Object.values(byMu))if(v.length===2)for(const [x,y] of [[v[0],v[1]],[v[1],v[0]]]){(pf[x.m]??=[]).push(x.pts);(pa[x.m]??=[]).push(y.pts);}}
-  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,ms=Object.keys(pf),lg=avg(ms.map(m=>avg(pf[m])));
-  const rate={};for(const m of ms)rate[m]=.25*avg(pf[m])+.75*(lg+avg(pf[m])-avg(pa[m]));
-  let ss=0,nn=0;for(const m of ms){const mu=avg(pf[m]);for(const x of pf[m]){ss+=(x-mu)**2;nn++;}}
-  return odModel.c={rate,SD:Math.sqrt(ss/(nn-ms.length)),Phi};}
+// team ratings from the completed weeks in [from, to]: 25% points scored per game + 75% (league average + point differential per game)
+function teamRatings(from,to){const pf={},pa={},byMu={};for(const g of D.games)if(g.w>=from&&g.w<=to&&weeks.includes(g.w))(byMu[g.w+'|'+g.mu]??=[]).push(g);
+  for(const v of Object.values(byMu))if(v.length===2)for(const [x,y] of [[v[0],v[1]],[v[1],v[0]]]){(pf[x.m]??=[]).push(x.pts);(pa[x.m]??=[]).push(y.pts);}
+  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,ms=Object.keys(pf);if(!ms.length)return null;const lg=avg(ms.map(m=>avg(pf[m])));
+  const out={};for(const m of ms){const f=avg(pf[m]),a=avg(pa[m]);out[m]={g:pf[m].length,pf:f,pa:a,diff:f-a,rate:.25*f+.75*(lg+f-a)};}
+  let ss=0,nn=0;for(const m of ms){for(const x of pf[m]){ss+=(x-out[m].pf)**2;nn++;}}
+  return {teams:out,lg,SD:nn>ms.length?Math.sqrt(ss/(nn-ms.length)):null};}
+// odds model through week `upto`: ratings from every completed week so far (regular season and playoffs)
+function odModel(upto){const c=odModel.c??={};if(c[upto])return c[upto];const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
+  const T=teamRatings(1,upto),rate={};for(const m in T.teams)rate[m]=T.teams[m].rate;return c[upto]={rate,SD:T.SD,Phi};}
 function oddsTxt(p){return p>=.5?'−'+Math.round(100*p/(1-p)):'+'+Math.round(100*(1-p)/p);}
 // chance each of four teams (semis s1–s4, s2–s3) wins the bracket (mode 'win') or loses both games (mode 'lose'), counting results through week `upto`
-function bracketOdds(four,mode,upto){const {rate,SD,Phi}=odModel(),sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pts;
+function bracketOdds(four,mode,upto){const {rate,SD,Phi}=odModel(upto),sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pts;
   const beat=(x,y,wks)=>{let L=0,n=0;for(let w=wks[0];w<=wks[1];w++){if(w<=upto&&pts(x,w)!=null&&pts(y,w)!=null)L+=pts(x,w)-pts(y,w);else n++;}
     return n?Phi((L+n*(rate[x]-rate[y]))/(SD*Math.sqrt(2*n))):(L>0?1:L<0?0:.5);};
   const [s1,s2,s3,s4]=four,opp={[s1]:s4,[s4]:s1,[s2]:s3,[s3]:s2},other={[s1]:[s2,s3],[s4]:[s2,s3],[s2]:[s1,s4],[s3]:[s1,s4]};
@@ -650,7 +656,11 @@ function titleHeadline(){const sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pt
   const o16=bracketOdds(seeds,'win',fin[0]),f=o16[A]>=o16[B]?A:B;
   return `${A} v ${B} Final; ${f} favored to win at ${oddsTxt(o16[f])}, change from ${oddsTxt(o15[f])} odds last week`;}
 // Playoffs tab: odds after each week, for the main bracket and the beer mile
-function drawOdds(){const on=lastW>=S.regWeeks;$('#odds-wrap').hidden=!on;$('#sc-wrap').hidden=on;if(!on)return;
+function drawRatings(){const R=S.regWeeks,reg=teamRatings(1,R),po=teamRatings(R+1,99),all=teamRatings(1,99);if(!reg){$('#rt-t').innerHTML='';return;}
+  const ms=Object.keys(all.teams).sort((a,b)=>all.teams[b].rate-all.teams[a].rate),f1=x=>x==null?'<span class="fig-l">–</span>':x.toFixed(1),sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1);
+  $('#rt-t').innerHTML=`<thead><tr><th class="l">Team</th><th>Reg. PF/g</th><th>Reg. PA/g</th><th>Reg. diff/g</th><th>Regular season rating</th><th>Playoff G</th><th>Playoff PF/g</th><th>Playoff diff/g</th><th>Playoff rating</th><th>Overall rating</th></tr></thead><tbody>${ms.map(m=>{const r=reg.teams[m],p=po?.teams[m],a=all.teams[m];
+    return `<tr><td class="l"><b>${esc(m)}</b></td><td>${f1(r?.pf)}</td><td>${f1(r?.pa)}</td><td>${r?sg(r.diff):'–'}</td><td><b>${f1(r?.rate)}</b></td><td>${p?p.g:0}</td><td>${f1(p?.pf)}</td><td>${p?sg(p.diff):'<span class="fig-l">–</span>'}</td><td>${f1(p?.rate)}</td><td><b>${f1(a.rate)}</b></td></tr>`;}).join('')}</tbody>`;}
+function drawOdds(){drawRatings();const on=lastW>=S.regWeeks;$('#odds-wrap').hidden=!on;$('#sc-wrap').hidden=on;if(!on)return;
   const sd=seedInfo().map(r=>r.m),wks=[S.regWeeks,S.semis[1],S.finals[0]];
   const head=['After Wk '+wks[0]+' (playoffs set)','After Wk '+wks[1]+' (semifinals)','After Wk '+wks[2]];
   const tbl=(four,mode,yes,no)=>{const cols=wks.map(w=>w<=lastW?bracketOdds(four,mode,w):null);
