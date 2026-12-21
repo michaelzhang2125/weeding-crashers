@@ -599,7 +599,32 @@ const tot=reg.reduce((s,r)=>s+r.W+r.L+r.T,0)/2;
 const left=S.regWeeks-Math.min(lastW,S.regWeeks);
 const lead=reg[0];
 const clinched=seedInfo().filter(x=>x.status==='ok').length;
-$('#finding').textContent=`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
+$('#finding').textContent=lastW>=S.regWeeks?titleHeadline():`${lead.m} is ${lead.W}–${lead.L}${lead.T?'–'+lead.T:''}; ${4-clinched} playoff spot${4-clinched===1?'':'s'} still open with ${left} week${left===1?'':'s'} left`;
+/* Championship odds for the headline, from the regular season only.
+   Rating = 25% points scored per game + 75% (league average + point differential per game).
+   A weekly score = rating + a swing with the league-wide spread (SD) of weekly scores around each team's average.
+   One-week game: P = Phi(diff / (SD*sqrt2)). The two-week final: P = Phi(diff / SD); after its first week: P = Phi((lead + diff) / (SD*sqrt2)). */
+function titleHeadline(){
+  const R=S.regWeeks,sem=S.semis,fin=S.finals,Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
+  const pf={},pa={};{const byMu={};for(const g of D.games)if(g.w<=R)(byMu[g.w+'|'+g.mu]??=[]).push(g);
+    for(const v of Object.values(byMu))if(v.length===2)for(const [x,y] of [[v[0],v[1]],[v[1],v[0]]]){(pf[x.m]??=[]).push(x.pts);(pa[x.m]??=[]).push(y.pts);}}
+  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,ms=Object.keys(pf),lg=avg(ms.map(m=>avg(pf[m])));
+  const rate={};for(const m of ms)rate[m]=.25*avg(pf[m])+.75*(lg+avg(pf[m])-avg(pa[m]));
+  let ss=0,nn=0;for(const m of ms){const mu=avg(pf[m]);for(const x of pf[m]){ss+=(x-mu)**2;nn++;}}const SD=Math.sqrt(ss/(nn-ms.length));
+  const p1=(a,b)=>Phi((rate[a]-rate[b])/(SD*Math.SQRT2)),p2=(a,b)=>Phi((rate[a]-rate[b])/SD);
+  const odds=p=>p>=.5?'−'+Math.round(100*p/(1-p)):'+'+Math.round(100*(1-p)/p);
+  const pts=(m,w)=>G[w]?.[m]?.pts;
+  const seeds=seedInfo().map(r=>r.m).slice(0,4),[s1,s2,s3,s4]=seeds;
+  const semiW=(a,b)=>{const x=pts(a,sem[0]),y=pts(b,sem[0]);return x==null||y==null?null:x>=y?a:b;};
+  const pre={};for(const [x,y,o1,o2] of [[s1,s4,s2,s3],[s4,s1,s2,s3],[s2,s3,s1,s4],[s3,s2,s1,s4]])pre[x]=p1(x,y)*(p1(o1,o2)*p2(x,o1)+p1(o2,o1)*p2(x,o2));
+  if(lastW<sem[1]){const fav=seeds.slice().sort((a,b)=>pre[b]-pre[a])[0];return `Fantasy Playoffs Set; ${fav} favored to win at ${odds(pre[fav])}`;}
+  const A=semiW(s1,s4),B=semiW(s2,s3);if(!A||!B)return 'Fantasy Playoffs Set';
+  const pA2=p2(A,B),f2=pA2>=.5?A:B,o2=f2===A?pA2:1-pA2;
+  if(lastW<fin[0])return `${A} v ${B} Final; ${f2} favored to win at ${odds(o2)}`;
+  const tot=m=>{let s=0;for(let w=fin[0];w<=Math.min(lastW,fin[1]);w++)s+=pts(m,w)||0;return s;},ta=tot(A),tb=tot(B);
+  if(lastW>=fin[1])return `${ta>=tb?A:B} wins ${D.season||2026} ${D.league||'Weeding Crashers'}`;
+  const pA=Phi((ta-tb+rate[A]-rate[B])/(SD*Math.SQRT2)),f=pA>=.5?A:B,o=f===A?pA:1-pA,was=f===A?pA2:1-pA2;
+  return `${A} v ${B} Final; ${f} favored to win at ${odds(o)}, change from ${odds(was)} odds last week`;}
 const topPf=reg.slice().sort((a,b)=>b.pf-a.pf)[0];
 const hi=D.games.reduce((a,g)=>g.pts>a.pts?g:a,{pts:0});
 const wkHi={};{const byW={};for(const g of D.games)(byW[g.w]??=[]).push(g);for(const gs of Object.values(byW)){const mx=Math.max(...gs.map(g=>g.pts));for(const g of gs)if(g.pts===mx)wkHi[g.m]=(wkHi[g.m]||0)+1;}}
