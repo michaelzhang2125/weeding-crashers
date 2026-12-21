@@ -171,6 +171,13 @@ nflverse uses `LA` and `WAS`; ESPN uses `LAR` and `WSH`. Convert to ESPN's.
 - Super Bowl name and site: the Roman numeral is worked out from the season (2026 → LXI). The stadium comes from nflverse's `stadium` column once the game is scheduled; until then `SB_SITES` in `index.html` holds the NFL's announced site and date (2026: SoFi Stadium, Inglewood, California, Feb 14, 2027). Add the next season's entry when the league announces it.
 - The scores tab adds the rounds to its week list; ESPN's scoreboard uses `seasontype=3` with weeks 1, 2, 3 and 5 (week 4 is the Pro Bowl).
 
+### Fantasy championship odds (headline)
+
+- After the regular season, the headline shows the title favorite: "Playoffs Set; X favored to win at +142", then "A v B Final; X favored to win at −102", then "…, change from +102 odds last week" after the first week of a two-week final, then "X wins {season} {league}".
+- Rating = 25% points for per game + 75% (league average + point differential per game), regular season only. The weights were the commissioner's choice; points for alone predicts slightly better, since points against is outside a team's control.
+- Weekly score ~ Normal(rating, pooled SD of weekly scores around each team's average). One week: Φ(gap/(SD√2)); two-week total: Φ(gap/SD); with a lead after week one: Φ((lead+gap)/(SD√2)). Exact for 4 teams; American odds format.
+- Uses the league's playoff settings (`semis`, `finals` weeks and 4 playoff teams); a league with 6 playoff teams or one-week finals needs the formula adjusted.
+
 ### Improvement planned for next season
 
 Start NFL ratings from something better than zero, such as last season's point differential scaled down or preseason betting win totals, and fade it out as real games come in, so September odds are sensible.

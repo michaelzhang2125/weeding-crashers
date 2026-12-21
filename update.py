@@ -263,7 +263,7 @@ def nfl(store):
         req = urllib.request.Request(f'https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season={season}',
                                      headers={'User-Agent': 'Mozilla/5.0'})
         ns = json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
-        status = {}
+        status, logos = {}, {}
         for c in ns.get('children') or []:
             for e in (c.get('standings') or {}).get('entries') or []:
                 st = {s.get('name'): s.get('displayValue', s.get('value')) for s in e.get('stats') or []}
@@ -271,7 +271,10 @@ def nfl(store):
                 try: seed = int(float(seed)) or None
                 except (TypeError, ValueError): seed = None
                 status[e['team']['abbreviation']] = [st.get('clincher') or '', seed]
+                lg = (e['team'].get('logos') or [{}])[0].get('href')
+                if lg: logos[e['team']['abbreviation']] = lg
         if len(status) == 32: store['nflStatus'] = status
+        if len(logos) >= 30: store['nflLogos'] = logos
     except Exception as e:
         print('ESPN NFL standings not refreshed:', e)
 
@@ -350,7 +353,7 @@ def build(store):
                 'pulled': lw.get('pulled'), 'lineups': {M[str(t)]: rows for t, rows in (lw.get('lineups') or {}).items()}}
     managers = [{'m': M[t], 'team': store['teams'][t]} for t in store['teams']]
     return {'league': store['league'], 'season': store['season'], 'updated': datetime.date.today().isoformat(),
-            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'nfl': dict(store['nfl'], status=store.get('nflStatus')) if store.get('nfl') else None, 'odds': {M[str(k)]: v for k, v in (store.get('odds') or {}).get('pct', {}).items()} or None, 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
+            'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'nfl': dict(store['nfl'], status=store.get('nflStatus'), logos=store.get('nflLogos')) if store.get('nfl') else None, 'odds': {M[str(k)]: v for k, v in (store.get('odds') or {}).get('pct', {}).items()} or None, 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
             'games': games, 'optimal': optimal, 'acq': acq, 'pos': pos, 'trades': tsides, 'tradeItems': titems,
             'pickups': pickups, 'snaps': store.get('snaps', []), 'rz': store.get('rz'), 'players': players_table(store), 'stints': stints(store), 'ir': (store.get('ir') or {}).get('names', []), 'live': live, 'liveGames': live_games,
             'snapSource': 'nflverse snap counts (Pro Football Reference), offensive snaps'}
