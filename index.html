@@ -150,6 +150,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .bg .r .s{font-size:11px;color:var(--mute)}.bg .r .sc{font-weight:600;font-variant-numeric:tabular-nums}
 .bg .r.lose{opacity:.55}.bg .r .tbd{color:var(--mute);font-size:12px;line-height:1.25}.bg .r .hm{font-size:10px;color:var(--mute);margin-left:3px;text-transform:uppercase}
 .bg .m.ln{background:none;border-top:1px solid var(--line)}
+.bg.lv{border-color:var(--acc)}
 .bg.win-sb{border:2px solid var(--acc)}
 .brsub{display:block;font-weight:400;font-size:11.5px;margin-top:3px;text-align:center;line-height:1.35}
 .sbwrap{position:relative}.brchamp{text-align:center;font:700 15px Inter,sans-serif;position:absolute;left:0;right:0;top:100%;margin-top:8px}
@@ -1073,6 +1074,13 @@ const nfT=t=>{const c=NFCOL[t];return c?`<span class="nft" style="color:light-da
 let nfConf='AFC',nfSel=[],nfForced={},nfSim=null,nfWeek=null;
 const nfActual=NF?(()=>{const nG=NF.G.length,res={r:new Float32Array(nG).fill(-1),hp:new Float32Array(nG),ap:new Float32Array(nG)};
   for(const g of NF.DONE){res.r[g.i]=g.hs>g.as?1:g.hs<g.as?0:.5;res.hp[g.i]=g.hs;res.ap[g.i]=g.as;}const R=nflStandings(res);return {R,rk:nflRank(R,nflRng(1))};})():null;
+// standings counting the picked results as played (no points added for picked games)
+let nfPickedKey='',nfPicked=null;
+function nfView(){const n=Object.keys(nfForced).length;if(!n)return nfActual;const key=JSON.stringify(nfForced);if(key===nfPickedKey)return nfPicked;
+  const nG=NF.G.length,res={r:new Float32Array(nG).fill(-1),hp:new Float32Array(nG),ap:new Float32Array(nG)};
+  for(const g of NF.DONE){res.r[g.i]=g.hs>g.as?1:g.hs<g.as?0:.5;res.hp[g.i]=g.hs;res.ap[g.i]=g.as;}
+  for(const [gi,r] of Object.entries(nfForced))res.r[+gi]=r;
+  const R=nflStandings(res);nfPickedKey=key;nfPicked={R,rk:nflRank(R,nflRng(1))};return nfPicked;}
 const nfRec=(w,l,t)=>`${w}–${l}${t?'–'+t:''}`;
 const NFCODE={x:'clinched playoffs',y:'clinched division',z:'clinched first-round bye','*':'clinched #1 seed',e:'eliminated'};
 function nfMark(t){const c=(NF.status[t]||[])[0]||'';return c?`<span class="fig-l" title="${NFCODE[c]||''}"> ${c}</span>`:'';}
@@ -1080,15 +1088,15 @@ function nfPct(p,t,kind){if(p==null)return '…';const c=t?(NF.status[t]||[])[0]
   const done=kind==='div'?(c==='y'||c==='z'||c==='*'):(c&&c!=='e'); // officially decided by ESPN
   if(c==='e')return '0%';if(done)return '100%';return pctTxt(p,true);}
 function drawNFL(){if(!NF){$('#nf-divs').innerHTML='<p>NFL data isn’t available yet.</p>';return;}
-  const {R,rk}=nfActual,T=NF.TEAMS,C=rk[nfConf],S=nfSim;
-  const esp=t=>NF.status[t]?.[1];
+  const picks=Object.keys(nfForced).length,{R,rk}=nfView(),T=NF.TEAMS,C=rk[nfConf],S=nfSim;
+  const esp=t=>picks?null:NF.status[t]?.[1];
   // seeds: ESPN's official seeds when available, otherwise ours
   const espnSeeds=T.filter(t=>NF.CONF[t]===nfConf&&esp(t)&&esp(t)<=7).sort((a,b)=>esp(a)-esp(b));
   const seeds=espnSeeds.length===7?espnSeeds.map(t=>NF.IX[t]):C.seeds;
-  $('#nf-sh').textContent=`Current ${nfConf} seeds`;
+  $('#nf-sh').textContent=picks?`${nfConf} seeds with your picks`:`Current ${nfConf} seeds`;
   $('#nf-seeds').innerHTML=seeds.map((i,k)=>`<div class="nfseed ${k<4?'div':''}"><div class="s">#${k+1}${k<4?' · div':' · wild card'}</div><div class="t">${nfT(T[i])}${nfMark(T[i])}</div><div class="r">${nfRec(R[i].w,R[i].l,R[i].t)}</div></div>`).join('');
   $('#nf-divs').innerHTML=Object.entries(C.divOrder).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,ord])=>`<div><h4>${esc(d)}</h4><div class="scroll"><table><thead><tr><th class="l">Team</th><th>W–L–T</th><th>Div</th><th>Conf</th><th class="tip-h"><button type="button" style="cursor:help">Pt diff</button><span class="tt" role="tooltip">Point differential: points scored minus points allowed this season.</span></th><th>Playoffs</th><th>Div win</th></tr></thead><tbody>${ord.map(i=>{const r=R[i],st=(NF.status[T[i]]||[])[0];return `<tr><td class="l t ${st==='e'?'nfe':''}">${nfT(T[i])}${nfMark(T[i])}</td><td>${nfRec(r.w,r.l,r.t)}</td><td>${nfRec(r.dw,r.dl,r.dt)}</td><td>${nfRec(r.cw,r.cl,r.ct)}</td><td>${r.pf-r.pa>0?'+':''}${Math.round(r.pf-r.pa)}</td><td>${S?nfPct(S.po[i],T[i]):'…'}</td><td>${S?nfPct(S.div[i],T[i],'div'):'…'}</td></tr>`;}).join('')}</tbody></table></div></div>`).join('');
-  $('#nf-key').innerHTML=`Marks from ESPN: x clinched playoffs · y clinched division · z clinched first-round bye · * clinched #1 seed · e eliminated. Seeds are ESPN’s. Div is the division record. Playoffs and Div win are the chance of making the playoffs and of winning the division, from ${S?S.N.toLocaleString('en-US'):'10,000'} simulations of the rest of the season${Object.keys(nfForced).length?' with your picks':''}.`;
+  $('#nf-key').innerHTML=`${picks?`Records, seeds and order include your ${picks} picked result${picks>1?'s':''} (Pt diff counts only games played; seeds use the NFL tiebreakers). `:''}Marks from ESPN: x clinched playoffs · y clinched division · z clinched first-round bye · * clinched #1 seed · e eliminated. ${picks?'':'Seeds are ESPN’s. '} Div is the division record. Playoffs and Div win are the chance of making the playoffs and of winning the division, from ${S?S.N.toLocaleString('en-US'):'10,000'} simulations of the rest of the season${Object.keys(nfForced).length?' with your picks':''}.`;
   const ct=T.map((t,i)=>i).filter(i=>NF.CONF[T[i]]===nfConf).sort((a,b)=>(S?S.po[b]-S.po[a]:0)||R[b].p-R[a].p);
   $('#nf-pick').innerHTML=ct.map(i=>`<label><input type="checkbox" value="${T[i]}" ${nfSel.includes(T[i])?'checked':''} ${!nfSel.includes(T[i])&&nfSel.length>=7?'disabled':''}> ${nfT(T[i])} <small>${nfRec(R[i].w,R[i].l,R[i].t)}${S?' · '+nfPct(S.po[i],T[i]):''}</small></label>`).join('');
   drawNFLCalc();drawNFLGames();}
@@ -1113,7 +1121,7 @@ function drawNFLGames(){const weeks=[...new Set(NF.REM.map(g=>g.w))];if(!weeks.l
 let nfTimer=null;
 function nfRun(){nfSim=null;drawNFL();clearTimeout(nfTimer);nfTimer=setTimeout(()=>{nfSim=nflSim(nfForced,Object.keys(nfForced).length?5000:10000);drawNFL();},30);}
 if(NF){
-  seg($('#nf-c'),[['AFC','AFC'],['NFC','NFC'],['BR','Bracket']],nfConf,v=>{const br=v==='BR';$('#nf-br').hidden=!br;$('#nf-race').hidden=br;if(br){drawBracket();return;}nfConf=v;nfSel=[];drawNFL();});
+  seg($('#nf-c'),[['AFC','AFC'],['NFC','NFC'],['BR','Bracket']],nfConf,v=>{const br=v==='BR';$('#nf-br').hidden=!br;$('#nf-race').hidden=br;if(br){drawBracket();brPoll();return;}nfConf=v;nfSel=[];drawNFL();});
   $('#nf-pick').onchange=e=>{const v=e.target.value;if(!v)return;nfSel=e.target.checked?[...nfSel,v].slice(0,7):nfSel.filter(x=>x!==v);drawNFL();};
   $('#nf-wk').onchange=e=>{nfWeek=+e.target.value;drawNFLGames();};
   $('#nf-games').onclick=e=>{const b=e.target.closest('button');if(!b)return;const gi=+b.closest('.nfg').dataset.g,r=+b.dataset.r;if(nfForced[gi]===r)delete nfForced[gi];else nfForced[gi]=r;nfRun();};
@@ -1124,6 +1132,17 @@ if(NF){
   drawNFL();}
 
 /* ---- NFL playoff bracket ---- */
+// live playoff scores from ESPN's scoreboard (postseason weeks 1, 2, 3 and 5), keyed by the two teams
+const BRL={};let brTimer=null;const brKey=(x,y)=>[x,y].sort().join('|');
+async function brPoll(){clearTimeout(brTimer);if(!(D.nfl?.post||[]).length)return;
+  try{const js=await Promise.all([1,2,3,5].map(w=>fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=3&week=${w}&dates=${S.season||2026}`,{credentials:'omit'}).then(r=>r.ok?r.json():{}).catch(()=>({}))));
+    for(const j of js)for(const e of j.events||[]){const c=e.competitions?.[0];if(!c)continue;const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)continue;
+      const st=c.status?.type||{};BRL[brKey(A.team.abbreviation,H.team.abbreviation)]={state:st.state,detail:st.shortDetail||'',ot:/OT/.test(st.shortDetail||''),
+        sc:{[A.team.abbreviation]:st.state==='pre'?null:+A.score,[H.team.abbreviation]:st.state==='pre'?null:+H.score}};}
+    if(!$('#nf-br').hidden)drawBracket();
+    if(Object.values(BRL).some(x=>x.state==='in')&&!$('#nf-br').hidden&&location.hash==='#nfl')brTimer=setTimeout(brPoll,30000);
+  }catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#nf-br').hidden)brPoll();});
 // Super Bowl number (season 2026 -> LXI) and site. nflverse fills in the stadium once the game is scheduled;
 // the fallback is the NFL's announced site and date.
 const SB_SITES={2026:{stadium:'SoFi Stadium',city:'Inglewood, California',day:'2027-02-14',tm:'18:30'}};
@@ -1132,23 +1151,24 @@ function sbInfo(){const season=S.season||2026,g=(D.nfl.post||[]).find(x=>x[1]===
   return {name:`Super Bowl ${roman(season-1965)}`,stadium:(g&&g[15])||f.stadium||null,city:f.stadium&&(!g||!g[15]||g[15]===f.stadium)?f.city:null,day:(g&&g[8])||f.day||null,tm:(g&&g[9])||f.tm||null};}
 function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data isn’t available yet.</p>';return;}
   const {R,rk}=nfActual,T=NF.TEAMS,regDone=!NF.REM.length;
-  const P=(D.nfl.post||[]).map(g=>({w:g[0],type:g[1],a:g[2],h:g[3],as:g[4],hs:g[5],sp:g[6],tot:g[7],day:g[8],tm:g[9],aml:g[10],hml:g[11],neu:g[12],ot:g[13]}));
+  const P=(D.nfl.post||[]).map(g=>{const o={w:g[0],type:g[1],a:g[2],h:g[3],as:g[4],hs:g[5],sp:g[6],tot:g[7],day:g[8],tm:g[9],aml:g[10],hml:g[11],neu:g[12],ot:g[13]},L=BRL[brKey(o.a,o.h)];
+    if(L&&L.state!=='pre'){o.as=L.sc[o.a];o.hs=L.sc[o.h];o.live=L.state==='in'?L:null;if(L.state==='post')o.ot=o.ot||L.ot;}return o;});
   const rec=t=>{const r=R[NF.IX[t]];return r?nfRec(r.w,r.l,r.t):'';};
   const seedsFor=c=>{const e=T.filter(t=>NF.CONF[t]===c&&NF.status[t]?.[1]&&NF.status[t][1]<=7).sort((a,b)=>NF.status[a][1]-NF.status[b][1]);
     return e.length===7?e:rk[c].seeds.map(i=>T[i]);};
   const find=(type,x,y)=>P.find(g=>g.type===type&&((g.a===x&&g.h===y)||(g.a===y&&g.h===x)));
-  const win=g=>g&&g.hs!=null&&g.as!=null&&g.hs!==g.as?(g.hs>g.as?g.h:g.a):null;
+  const win=g=>g&&!g.live&&g.hs!=null&&g.as!=null&&g.hs!==g.as?(g.hs>g.as?g.h:g.a):null;
   const kick=g=>{if(!g?.day)return '';const d=new Date(g.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     if(!g.tm)return d;const [H,M]=g.tm.split(':').map(Number);return `${d} · ${(H+11)%12+1}:${String(M).padStart(2,'0')} ${H<12?'AM':'PM'} ET`;};
   // a game: home and away are {t,seed} or {label}
   const card=(away,home,type,cls='')=>{const g=away.t&&home.t?find(type,away.t,home.t):null,w=win(g);
-    const meta=g?(w?`Final${g.ot?'/OT':''}`:kick(g)):(away.t&&home.t?'Date to be set':'Matchup to be set');
+    const meta=g?(g.live?`<span class="dot live"></span><b>${esc(g.live.detail)}</b>`:w?`Final${g.ot?'/OT':''}`:kick(g)):(away.t&&home.t?'Date to be set':'Matchup to be set');
     const ml=v=>v==null?'–':(v>0?'+':'−')+Math.abs(Math.round(v));
     const lines=g&&(g.sp!=null||g.tot!=null||g.aml!=null)?`<div class="m ln">Spread ${g.sp==null?'–':g.sp===0?'Pick’em':(g.sp>0?g.h:g.a)+' −'+Math.abs(g.sp)} · O/U ${g.tot??'–'}<br>ML ${g.a} ${ml(g.aml)} · ${g.h} ${ml(g.hml)}</div>`:'';
     const sc=t=>g&&g.hs!=null?(t===g.h?g.hs:g.as):'';
     const row=(x,isHome)=>x.t?`<div class="r${w&&w!==x.t?' lose':''}"><span class="s">${x.seed?'#'+x.seed:''}</span><span>${nfT(x.t)}${isHome&&type!=='SB'?'<span class="hm">home</span>':''}</span><span class="sc">${sc(x.t)}</span></div>`
       :`<div class="r"><span class="s"></span><span class="tbd">${esc(x.label)}</span><span></span></div>`;
-    return {html:`<div class="bg ${cls}"><div class="m">${meta}</div>${row(away,false)}${row(home,true)}${lines}</div>`,w};};
+    return {html:`<div class="bg ${cls}${g&&g.live?' lv':''}"><div class="m">${meta}</div>${row(away,false)}${row(home,true)}${lines}</div>`,w};};
   const conf=c=>{const s=seedsFor(c),sd=t=>s.indexOf(t)+1,S=t=>({t,seed:sd(t)});
     const wc=[[4,5],[3,6],[2,7]].map(([hi,lo])=>card(S(s[lo-1]),S(s[hi-1]),'WC'));
     const wcCol=[`<div class="bg"><div class="m">First-round bye</div><div class="r"><span class="s">#1</span><span>${nfT(s[0])} <small class="s">${rec(s[0])}</small></span><span></span></div></div>`,...wc.map(x=>x.html)];
@@ -1167,7 +1187,7 @@ function drawBracket(){const el=$('#nf-br');if(!NF){el.innerHTML='<p>NFL data is
   const sbDay=SBI.day?new Date(SBI.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
   const sbSite=[SBI.stadium,SBI.city,sbDay].filter(Boolean).join(' · ');
   el.innerHTML=`<h3>${regDone?'Playoff bracket':'Playoff bracket if the season ended today'}</h3>
-    <p class="lede">${regDone?'Seeds are final.':`Seeds are today’s (ESPN’s). They’re set after Week 18${reg?` (${new Date(reg+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:''}, and the bracket fills in as the playoffs are played.`} Each game shows its pregame betting lines (spread, over/under and moneylines; see “How betting lines work” on the NFL scores tab) once they’re posted. Scores update with the site, about every 15 minutes during games; the NFL scores tab has them live.</p>
+    <p class="lede">${regDone?'Seeds are final.':`Seeds are today’s (ESPN’s). They’re set after Week 18${reg?` (${new Date(reg+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:''}, and the bracket fills in as the playoffs are played.`} Each game shows its pregame betting lines (spread, over/under and moneylines; see “How betting lines work” on the NFL scores tab) once they’re posted. Scores update live while playoff games are on.</p>
     <div class="nbr">${col('a1','AFC · Wild Card',A.wc)}${col('a2','AFC · Divisional',A.div)}${col('a3','AFC Championship',A.con)}
     ${col('sb',SBI.name,['<div class="sbwrap">'+sb.html+(sb.w?`<div class="brchamp">🏆 Champion: ${nfT(sb.w)}</div>`:'')+'</div>'],'sbc0',esc(sbSite))}
     ${col('n3','NFC Championship',N.con)}${col('n2','NFC · Divisional',N.div)}${col('n1','NFC · Wild Card',N.wc)}</div>
