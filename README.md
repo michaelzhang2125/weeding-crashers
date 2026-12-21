@@ -64,8 +64,8 @@ Pick up to as many managers as there are playoff spots to see whether they can a
 
 Once the regular season ends, the playoff scenario calculator and "pick the winners" are hidden (nothing is left to
 pick) and two tables take their place: **Championship odds, week by week** (the four playoff teams' title odds after
-Week 14, the semifinals, Week 16 and the final) and **Beer mile odds, week by week** (the four consolation teams' odds
-of finishing 8th: lose the consolation semifinal, then lose the two-week 7th-place game). Both use the same model as the
+Week 14, the semifinals and Week 16; a team that's knocked out shows 0, and the headline names the champion) and **Beer mile odds, week by week** (the four consolation teams' odds
+of finishing 8th: lose the consolation semifinal, then lose the two-week 7th-place game; 0 once a team is safe). Both use the same model as the
 headline below (`bracketOdds()` in `index.html`), counting real results and the final's running total as weeks finish.
 During the regular season the scenario calculator shows as before.
 

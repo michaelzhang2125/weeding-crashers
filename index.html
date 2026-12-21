@@ -389,10 +389,10 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <div id="br"></div>
     <div id="odds-wrap" hidden>
     <h3 id="od-h">Championship odds, week by week</h3>
-    <p class="lede">Each playoff team’s odds to win the title, as they stood after each week. Ratings come from the regular season only (25% points scored, 75% point differential); after each week the real results and the final’s running total are counted.</p>
+    <p class="lede">Each playoff team’s odds to win the title, as they stood after each week. A team knocked out shows 0; the headline names the champion after Week 17. Ratings come from the regular season only (25% points scored, 75% point differential); after each week the real results and the final’s running total are counted.</p>
     <div class="scroll"><table id="od-t"></table></div>
     <h3>Beer mile odds, week by week</h3>
-    <p class="lede">Odds of finishing 8th and running the beer mile, for the four teams in the consolation bracket. The losers of the consolation semifinals play the two-week 7th-place game; its loser runs.</p>
+    <p class="lede">Odds of finishing 8th and running the beer mile, for the four teams in the consolation bracket. The losers of the consolation semifinals play the two-week 7th-place game; its loser runs. A team that can no longer finish 8th shows 0.</p>
     <div class="scroll"><table id="bm-t"></table></div>
     <p class="note">Odds are sportsbook-style: +150 means a $100 bet would win $150 (40%); −150 means a $150 bet wins $100 (60%). How they’re set is under Metrics on the Home page.</p>
     </div>
@@ -651,11 +651,11 @@ function titleHeadline(){const sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pt
   return `${A} v ${B} Final; ${f} favored to win at ${oddsTxt(o16[f])}, change from ${oddsTxt(o15[f])} odds last week`;}
 // Playoffs tab: odds after each week, for the main bracket and the beer mile
 function drawOdds(){const on=lastW>=S.regWeeks;$('#odds-wrap').hidden=!on;$('#sc-wrap').hidden=on;if(!on)return;
-  const sd=seedInfo().map(r=>r.m),wks=[S.regWeeks,S.semis[1],S.finals[0],S.finals[1]];
-  const head=['After Wk '+wks[0]+' (playoffs set)','After Wk '+wks[1]+' (semifinals)','After Wk '+wks[2],'Final (Wk '+wks[3]+')'];
+  const sd=seedInfo().map(r=>r.m),wks=[S.regWeeks,S.semis[1],S.finals[0]];
+  const head=['After Wk '+wks[0]+' (playoffs set)','After Wk '+wks[1]+' (semifinals)','After Wk '+wks[2]];
   const tbl=(four,mode,yes,no)=>{const cols=wks.map(w=>w<=lastW?bracketOdds(four,mode,w):null);
     const order=four.slice().sort((a,b)=>{for(let k=cols.length-1;k>=0;k--)if(cols[k]&&cols[k][a]!==cols[k][b])return cols[k][b]-cols[k][a];return 0;});
-    const cell=(c,m)=>{if(!c)return '<span class="fig-l">–</span>';const p=c[m];return p>=1-1e-9?`<b>${yes}</b>`:p<=1e-9?`<span class="fig-l">${no}</span>`:oddsTxt(p);};
+    const cell=(c,m)=>{if(!c)return '<span class="fig-l">–</span>';const p=c[m];return p>=1-1e-9?`<b>${yes}</b>`:p<=1e-9?'<span class="fig-l">0</span>':oddsTxt(p);};
     return `<thead><tr><th class="l">Team</th><th>Seed</th>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${order.map(m=>`<tr><td class="l"><b>${esc(m)}</b></td><td>#${sd.indexOf(m)+1}</td>${cols.map(c=>`<td>${cell(c,m)}</td>`).join('')}</tr>`).join('')}</tbody>`;};
   $('#od-t').innerHTML=tbl(sd.slice(0,4),'win','Champion','Out');
   $('#bm-t').innerHTML=tbl(sd.slice(4,8),'lose','Runs it','Safe');}
