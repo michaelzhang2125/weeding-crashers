@@ -168,7 +168,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .sbc .ln{font-size:12.5px;color:var(--mute);padding:6px 10px 8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 12px}
 .btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
 .nfimp{width:auto;min-width:min(100%,620px);font-size:14px;margin-top:8px}
-.nft{font-weight:700}.nfe{opacity:.55}.nfg button.on{background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--ink);border:2px solid var(--ink)}
+.nft{font-weight:700;white-space:nowrap}.tlg{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:4px}.nfe{opacity:.55}.nfg button.on{background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--ink);border:2px solid var(--ink)}
 .nfl-in{color:var(--good)}.nfl-out{color:var(--mute)}
 @media (max-width:760px){.nfseeds{grid-template-columns:repeat(4,minmax(0,1fr))}.nfdivs{grid-template-columns:1fr}}
 .home{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}
@@ -1067,7 +1067,9 @@ function nflSim(forced,N){ // forced: {gameIndex: 1 home win | 0 away win}
     inA[k]=mask>>>0;}
   return {N,po:[...cnt.po].map(x=>x/N),div:[...cnt.div].map(x=>x/N),bye:[...cnt.bye].map(x=>x/N),outc,inA,remN};}
 const NFCOL={"ARI":"#97233F","ATL":"#A71930","BAL":"#241773","BUF":"#00338D","CAR":"#0077B6","CHI":"#C83803","CIN":"#E2531A","CLE":"#5C3A1E","DAL":"#003594","DEN":"#FB4F14","DET":"#0076B6","GB":"#203731","HOU":"#03202F","IND":"#002C5F","JAX":"#006778","KC":"#E31837","LAR":"#003594","LAC":"#0080C6","LV":"#4A4F55","MIA":"#008E97","MIN":"#4F2683","NE":"#002244","NO":"#8A7650","NYG":"#0B2265","NYJ":"#125740","PHI":"#004C54","PIT":"#B8860B","SF":"#AA0000","SEA":"#002244","TB":"#D50A0A","TEN":"#2E78C2","WSH":"#5A1414"};
-const nfT=t=>{const c=NFCOL[t];return c?`<span class="nft" style="color:light-dark(${c},color-mix(in srgb,${c} 55%,#fff))">${t}</span>`:t;};
+// team logo: ESPN's own logo address (saved by update.py from ESPN's NFL standings), else ESPN's usual pattern; hidden if it can't load
+const nfLogo=t=>`<img class="tlg" src="${esc(D.nfl?.logos?.[t]||`https://a.espncdn.com/i/teamlogos/nfl/500/${t.toLowerCase()}.png`)}" alt="" loading="lazy" onerror="this.remove()">`;
+const nfT=t=>{const c=NFCOL[t];return c?`<span class="nft" style="color:light-dark(${c},color-mix(in srgb,${c} 55%,#fff))">${nfLogo(t)}${t}</span>`:t;};
 let nfConf='AFC',nfSel=[],nfForced={},nfSim=null,nfWeek=null;
 const nfActual=NF?(()=>{const nG=NF.G.length,res={r:new Float32Array(nG).fill(-1),hp:new Float32Array(nG),ap:new Float32Array(nG)};
   for(const g of NF.DONE){res.r[g.i]=g.hs>g.as?1:g.hs<g.as?0:.5;res.hp[g.i]=g.hs;res.ap[g.i]=g.as;}const R=nflStandings(res);return {R,rk:nflRank(R,nflRng(1))};})():null;
