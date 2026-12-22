@@ -305,7 +305,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
           <dt>Wins swung and losses on the bench</dt><dd>Wins swung: wins a player decided, meaning his points minus his replacement’s were more than the winning margin. The replacement is the best bench player who could fill his slot, or a typical bench score at the position. Losses on the bench: losses a benched teammate would have turned into wins by starting instead. Each counts 1 per game, and several starters can share one game.</dd>
           <dt>Playoff scenario paths</dt><dd>Every remaining fantasy game can be a win, a loss or a tie, so the calculator checks every possible set of results and lists the ones that get the chosen managers in. Ties in wins go to total points, so some paths also need one team to outscore another by a set amount. Picking winners below the calculator fixes those games, so only matching combinations are checked and the chances are re-simulated with your picks; that also lets paths appear before the last 3 weeks.</dd>
           <dt>Playoff chances (fantasy)</dt><dd>The rest of the regular season is simulated 20,000 times. <b>Assumption:</b> each team’s weekly score follows a normal (bell-curve) distribution with its own season average and spread, independent from week to week and from other teams. A team with fewer than 4 games uses the league-wide spread. The simulation doesn’t know about injuries, byes or lineup changes. ESPN’s own estimate is shown alongside.</dd>
-          <dt>Championship and beer mile odds</dt><dd>Once the regular season ends, the headline names the favorite to win the title, and the Playoffs tab shows each team’s odds after every week: title odds for the main bracket, and odds of finishing 8th and running the beer mile for the consolation bracket (lose the consolation semifinal, then lose the two-week 7th-place game). Each team gets a rating: 25% its average points scored and 75% its point differential (the league average plus its average margin per game), from every completed week so far: the regular season, then each playoff week as it finishes. After the regular season, the Playoffs tab replaces the scenario calculator with a Team ratings table (regular-season, playoff and overall ratings shown separately) and the week-by-week odds. A week’s score is the rating plus a random swing the size of the league’s usual week-to-week spread, so a one-week game is won by the higher-rated team more often but not always. The two-week final adds both weeks, which favors the better team a little more; after its first week the real lead is counted too. Title odds = chance of winning the semifinal × chance of beating whichever team comes out of the other semifinal. Odds are shown sportsbook-style: +142 means a $100 bet would win $142 (a 41% chance); −150 means you’d bet $150 to win $100 (60%). <b>Assumption:</b> no adjustment for injuries or lineup changes.</dd>
+          <dt>Championship and beer mile odds</dt><dd>Once the regular season ends, the headline names the favorite to win the title, and the Playoffs tab shows each team’s odds after every week: title odds for the main bracket, and odds of finishing 8th and running the beer mile for the consolation bracket (lose the consolation semifinal, then lose the two-week 7th-place game). Each team gets a rating: 25% its average points scored and 75% its point differential (the league average plus its average margin per game), from every completed week so far: the regular season, then each playoff week as it finishes. After the regular season, the Playoffs tab replaces the scenario calculator with a Team ratings table (regular-season, playoff and overall ratings shown separately) and the week-by-week odds. A week’s score is the rating plus a random swing the size of the league’s usual week-to-week spread, so a one-week game is won by the higher-rated team more often but not always. The two-week final adds both weeks, which favors the better team a little more; after its first week the real lead is counted too. Title odds = chance of winning the semifinal × chance of beating whichever team comes out of the other semifinal. Odds are shown sportsbook-style: +142 means a $100 bet would win $142 (a 41% chance); −150 means you’d bet $150 to win $100 (60%). <b>Assumption:</b> no adjustment for injuries or lineup changes. <b>Live odds during the finals:</b> while the two-week championship and beer mile games are being played, a Live column updates with each score check. It uses a different blend: 50% point differential, 25% points scored and 25% ESPN’s projected points for this week’s starters, plus the points already scored and what’s still to play (players not started count their projection; players in progress, their projection minus what they have so far).</dd>
           <dt>Playoff chances (NFL)</dt><dd>The rest of the NFL season is simulated 10,000 times. <b>Assumption:</b> each game’s margin follows a normal distribution centered on the betting spread when one is posted (otherwise a rating from point differential, plus 1.5 points for home field), with a spread of ±13.5 points; games are independent. Ties in the standings use the NFL’s tiebreakers in order, with the last points-based steps approximated by net points.</dd>
           <dt>&lt;0.1% and &gt;99.9%</dt><dd>A team that can still go either way is never shown as exactly 0% or 100%. Exact 0% and 100% are used only once something is mathematically settled.</dd>
         </dl>
@@ -637,15 +637,21 @@ function teamRatings(from,to){const pf={},pa={},byMu={};for(const g of D.games)i
 function odModel(upto){const c=odModel.c??={};if(c[upto])return c[upto];const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
   const T=teamRatings(1,upto),rate={};for(const m in T.teams)rate[m]=T.teams[m].rate;return c[upto]={rate,SD:T.SD,Phi};}
 function oddsTxt(p){return p>=.5?'−'+Math.round(100*p/(1-p)):'+'+Math.round(100*(1-p)/p);}
-// chance each of four teams (semis s1–s4, s2–s3) wins the bracket (mode 'win') or loses both games (mode 'lose'), counting results through week `upto`
+// semifinal pairs for a group of four seeded teams: ESPN's own semifinal-week schedule when it has them (the consolation bracket
+// is 5v6 and 7v8 in this league), else top v bottom / middle two. Higher seed first, since a tie goes to the higher seed.
+function semiPairs(four){const w=S.semis[0],sd=t=>four.indexOf(t),pairs=[];
+  for(const s of D.sched||[])if(s[0]===w&&four.includes(s[1])&&four.includes(s[2]))pairs.push([s[1],s[2]].sort((a,b)=>sd(a)-sd(b)));
+  if(pairs.length===2)return pairs.sort((a,b)=>sd(a[0])-sd(b[0]));
+  return [[four[0],four[3]],[four[1],four[2]]];}
+// chance each of four teams wins the bracket (mode 'win') or loses both games (mode 'lose'), counting results through week `upto`
 function bracketOdds(four,mode,upto){const {rate,SD,Phi}=odModel(upto),sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pts;
   const beat=(x,y,wks)=>{let L=0,n=0;for(let w=wks[0];w<=wks[1];w++){if(w<=upto&&pts(x,w)!=null&&pts(y,w)!=null)L+=pts(x,w)-pts(y,w);else n++;}
     return n?Phi((L+n*(rate[x]-rate[y]))/(SD*Math.sqrt(2*n))):(L>0?1:L<0?0:.5);};
-  const [s1,s2,s3,s4]=four,opp={[s1]:s4,[s4]:s1,[s2]:s3,[s3]:s2},other={[s1]:[s2,s3],[s4]:[s2,s3],[s2]:[s1,s4],[s3]:[s1,s4]};
+  const [[s1,s4],[s2,s3]]=semiPairs(four),opp={[s1]:s4,[s4]:s1,[s2]:s3,[s3]:s2},other={[s1]:[s2,s3],[s4]:[s2,s3],[s2]:[s1,s4],[s3]:[s1,s4]};
   const adv=x=>mode==='win'?beat(x,opp[x],sem):1-beat(x,opp[x],sem); // reaches the relevant final (winners' or losers')
   const out={};for(const x of four){let p=0;for(const y of other[x]){const f=beat(x,y,fin);p+=adv(y)*(mode==='win'?f:1-f);}out[x]=adv(x)*p;}return out;}
 function titleHeadline(){const sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pts;
-  const seeds=seedInfo().map(r=>r.m).slice(0,4),[s1,s2,s3,s4]=seeds;
+  const seeds=seedInfo().map(r=>r.m).slice(0,4),[[s1,s4],[s2,s3]]=semiPairs(seeds);
   const semiW=(a,b)=>{const x=pts(a,sem[0]),y=pts(b,sem[0]);return x==null||y==null?null:x>=y?a:b;};
   if(lastW<sem[1]){const pre=bracketOdds(seeds,'win',S.regWeeks),fav=seeds.slice().sort((a,b)=>pre[b]-pre[a])[0];return `Fantasy Playoffs Set; ${fav} favored to win at ${oddsTxt(pre[fav])}`;}
   const A=semiW(s1,s4),B=semiW(s2,s3);if(!A||!B)return 'Fantasy Playoffs Set';
@@ -655,6 +661,22 @@ function titleHeadline(){const sem=S.semis,fin=S.finals,pts=(m,w)=>G[w]?.[m]?.pt
   if(lastW>=fin[1])return `${tot(A)>=tot(B)?A:B} wins ${D.season||2026} ${D.league||'Weeding Crashers'}`;
   const o16=bracketOdds(seeds,'win',fin[0]),f=o16[A]>=o16[B]?A:B;
   return `${A} v ${B} Final; ${f} favored to win at ${oddsTxt(o16[f])}, change from ${oddsTxt(o15[f])} odds last week`;}
+// Live odds during the two-week finals (championship and the beer mile game), refreshed with each live check.
+// Rating = 50% (league average + point differential per game) + 25% points scored per game + 25% ESPN's projected points for this week's starters.
+// Still to come this week = rating × the share of the lineup's projection not yet played (players not started: their projection; in progress:
+// projection minus points so far). Margin ~ Normal(lead so far + expected rest, SD·√(share left A + share left B + 2 × weeks after this one)).
+function liveFinalOdds(four,mode){const L=D.live,fin=S.finals;if(!L||L.week<fin[0]||L.week>fin[1]||weeks.includes(L.week))return null;
+  const [[s1,s4],[s2,s3]]=semiPairs(four),pts=(m,w)=>G[w]?.[m]?.pts;if(!weeks.includes(S.semis[1]))return null;
+  const sw=(a,b)=>(pts(a,S.semis[0])??0)>=(pts(b,S.semis[0])??0)?[a,b]:[b,a],[w1,l1]=sw(s1,s4),[w2,l2]=sw(s2,s3),[A,B]=mode==='win'?[w1,w2]:[l1,l2];
+  const T=teamRatings(1,L.week-1),{SD,Phi}=odModel(L.week-1),lu=L.lineups||{};
+  const now=m=>{let live=0,proj=0,left=0;for(const r of lu[m]||[])if(isStarter(r)){live+=r[3];proj+=r[4];left+=r[5]==='done'?0:r[5]==='live'?Math.max(0,r[4]-r[3]):r[4];}return {live,proj,share:proj?Math.min(1,left/proj):1};};
+  const nA=now(A),nB=now(B),rate=(m,n)=>.5*(T.lg+T.teams[m].diff)+.25*T.teams[m].pf+.25*(n.proj||T.teams[m].pf);
+  let lead=0;for(let w=fin[0];w<L.week;w++)lead+=(pts(A,w)??0)-(pts(B,w)??0);
+  const gA=L.games.find(g=>g[0]===A||g[2]===A),cur=m=>gA?(gA[0]===m?gA[1]:gA[2]===m?gA[3]:now(m).live):now(m).live;
+  lead+=cur(A)-cur(B);const after=fin[1]-L.week,rA=rate(A,nA),rB=rate(B,nB);
+  const mean=lead+rA*nA.share-rB*nB.share+after*(rA-rB),sd=SD*Math.sqrt(nA.share+nB.share+2*after);
+  const pA=sd>0?Phi(mean/sd):(mean>0?1:mean<0?0:.5),out={};for(const m of four)out[m]=0;
+  if(mode==='win'){out[A]=pA;out[B]=1-pA;}else{out[A]=1-pA;out[B]=pA;}return {odds:out,week:L.week};}
 // Playoffs tab: odds after each week, for the main bracket and the beer mile
 function drawRatings(){const R=S.regWeeks,reg=teamRatings(1,R),po=teamRatings(R+1,99),all=teamRatings(1,99);if(!reg){$('#rt-t').innerHTML='';return;}
   const ms=Object.keys(all.teams).sort((a,b)=>all.teams[b].rate-all.teams[a].rate),f1=x=>x==null?'<span class="fig-l">–</span>':x.toFixed(1),sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1);
@@ -663,11 +685,11 @@ function drawRatings(){const R=S.regWeeks,reg=teamRatings(1,R),po=teamRatings(R+
 function drawOdds(){drawRatings();const on=lastW>=S.regWeeks;$('#odds-wrap').hidden=!on;$('#sc-wrap').hidden=on;if(!on)return;
   const sd=seedInfo().map(r=>r.m),wks=[S.regWeeks,S.semis[1],S.finals[0]];
   const head=['After Wk '+wks[0]+' (playoffs set)','After Wk '+wks[1]+' (semifinals)','After Wk '+wks[2]];
-  const tbl=(four,mode,yes,no)=>{const cols=wks.map(w=>w<=lastW?bracketOdds(four,mode,w):null);
+  const tbl=(four,mode,yes,no)=>{const cols=wks.map(w=>w<=lastW?bracketOdds(four,mode,w):null),lv=liveFinalOdds(four,mode);if(lv){cols.push(lv.odds);}
     const order=four.slice().sort((a,b)=>{for(let k=cols.length-1;k>=0;k--)if(cols[k]&&cols[k][a]!==cols[k][b])return cols[k][b]-cols[k][a];return 0;});
     const cell=(c,m)=>{if(!c)return '<span class="fig-l">–</span>';const p=c[m];return p>=1-1e-9?`<b>${yes}</b>`:p<=1e-9?'<span class="fig-l">0</span>':oddsTxt(p);};
-    return `<thead><tr><th class="l">Team</th><th>Seed</th>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${order.map(m=>`<tr><td class="l"><b>${esc(m)}</b></td><td>#${sd.indexOf(m)+1}</td>${cols.map(c=>`<td>${cell(c,m)}</td>`).join('')}</tr>`).join('')}</tbody>`;};
-  $('#od-t').innerHTML=tbl(sd.slice(0,4),'win','Champion','Out');
+    return `<thead><tr><th class="l">Team</th><th>Seed</th>${head.map(x=>`<th>${x}</th>`).join('')}${lv?`<th><span class="dot live"></span>Live, Wk ${lv.week}</th>`:''}</tr></thead><tbody>${order.map(m=>`<tr><td class="l"><b>${esc(m)}</b></td><td>#${sd.indexOf(m)+1}</td>${cols.map(c=>`<td>${cell(c,m)}</td>`).join('')}</tr>`).join('')}</tbody>`;};
+  if(!$('#odds-wrap'))return;$('#od-t').innerHTML=tbl(sd.slice(0,4),'win','Champion','Out');
   $('#bm-t').innerHTML=tbl(sd.slice(4,8),'lose','Runs it','Safe');}
 const topPf=reg.slice().sort((a,b)=>b.pf-a.pf)[0];
 const hi=D.games.reduce((a,g)=>g.pts>a.pts?g:a,{pts:0});
@@ -713,9 +735,9 @@ function drawPlayoffs(){const si=seedInfo();const fourth=si[3];
   const play=(a,b,rd)=>{const sa=a?sc(a,rd):null,sb=b?sc(b,rd):null;let win=null,lose=null;if(a&&b&&complete(rd)){win=sa>=sb?a:b;lose=win===a?b:a;}return {a,b,sa,sb,win,lose};};
   const wk=r=>r[0]===r[1]?`Wk ${r[0]}`:`Wks ${r[0]}–${r[1]}`;
   const box=(t,g,sa,sb,last)=>`<div class="game"><div class="h">${esc(t)}</div>${[[g.a,g.sa,sa],[g.b,g.sb,sb]].map(([m,s,sd])=>`<div class="p ${g.win&&g.win===m?'w':''}${last&&g.lose&&g.lose===m?' l8':''}"><span>${sd?`<span class="sd">#${sd}</span>`:''}${esc(m||'TBD')}</span><span class="s">${s==null?'':f2(s)}</span></div>`).join('')}</div>`;
-  const one=(name,s,t1,t2,r1,r2,cons)=>{const g1=play(seedM[s[0]-1],seedM[s[3]-1],S.semis),g2=play(seedM[s[1]-1],seedM[s[2]-1],S.semis);
+  const one=(name,s,t1,t2,r1,r2,cons)=>{const [[a1,b1],[a2,b2]]=semiPairs(s.map(k=>seedM[k-1])),sn=m=>seedM.indexOf(m)+1,g1=play(a1,b1,S.semis),g2=play(a2,b2,S.semis);
     const f=play(g1.win,g2.win,S.finals),p=play(g1.lose,g2.lose,S.finals);
-    return `<h3>${name}</h3><div class="bracket"><div class="col">${box(`Semifinal · ${wk(S.semis)}`,g1,s[0],s[3])}${box(`Semifinal · ${wk(S.semis)}`,g2,s[1],s[2])}</div><div class="col">${box(`${t1} · ${wk(S.finals)}`,f)}${box(`${t2} · ${wk(S.finals)}`,p,0,0,cons)}</div><div class="col col3">${cons?PUNISH(p.lose):CHAMP(f.win)}</div></div>`;};
+    return `<h3>${name}</h3><div class="bracket"><div class="col">${box(`Semifinal · ${wk(S.semis)}`,g1,sn(a1),sn(b1))}${box(`Semifinal · ${wk(S.semis)}`,g2,sn(a2),sn(b2))}</div><div class="col">${box(`${t1} · ${wk(S.finals)}`,f)}${box(`${t2} · ${wk(S.finals)}`,p,0,0,cons)}</div><div class="col col3">${cons?PUNISH(p.lose):CHAMP(f.win)}</div></div>`;};
   drawOdds();$('#br').innerHTML=one('Main bracket',[1,2,3,4],'Championship','3rd place game','Champion','3rd place')+one('Consolation bracket',[5,6,7,8],'5th place game','Last place game','5th place','7th place',1)+`<p class="note">Seeds lock after Week ${S.regWeeks}. Semifinals ${wk(S.semis)}, finals ${wk(S.finals)} (scores added). A tie goes to the higher seed.</p>`;}
 
 /* ---- insights ---- */
@@ -1063,7 +1085,7 @@ async function livePoll(){if(!D.live||!D.tids||liveBusy||document.hidden)return;
         return [LSLOT[e.lineupSlotId]??String(e.lineupSlotId),p.fullName,LPOS[p.defaultPositionId]||'?',Math.round((s?.appliedTotal||0)*100)/100,Math.round((pj?.appliedTotal||0)*100)/100,status(p.proTeamId),proSched[p.proTeamId]?.abbrev||'',s?.stats||{},gameTxt(p.proTeamId)];})
         .sort((a,b)=>(LORD[a[0]]??9)-(LORD[b[0]]??9)||b[3]-a[3]);}
     const games=(ms.schedule||[]).filter(g=>g.matchupPeriodId===W).map(g=>[D.tids[String(g.home?.teamId)],Math.round((g.home?.totalPointsLive??g.home?.totalPoints??0)*100)/100,D.tids[String(g.away?.teamId)],Math.round((g.away?.totalPointsLive??g.away?.totalPoints??0)*100)/100]);
-    if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();drawLivebar();}
+    if(games.length&&games.every(g=>g[0]&&g[2])&&Object.keys(lineups).length===8){D.live.games=games;D.live.lineups=lineups;D.live.pulled=new Date().toISOString();D.live.realtime=true;drawLive();drawLivebar();if(lastW>=S.regWeeks)drawOdds();}
   }catch(e){console.warn('Live scores could not be refreshed from ESPN',e);}finally{liveBusy=false;}}
 if(D.tids)fetch(ESPN+'/segments/0/leagues/733858481?view=mStandings',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const o={};for(const t of j.teams||[]){const m=D.tids[String(t.id)];if(m)o[m]=t.currentSimulationResults?.playoffPct??null;}if(Object.keys(o).length===8){ODDS=o;drawPlayoffs();}}).catch(()=>{});
 if(D.live&&D.tids){livePoll();setInterval(livePoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll();});}

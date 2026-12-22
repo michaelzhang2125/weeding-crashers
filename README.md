@@ -78,6 +78,17 @@ place (all in `index.html`):
 - **Beer mile odds, week by week** (mode `lose`): the four consolation teams' odds of finishing 8th (lose the consolation
   semifinal, then the two-week 7th-place game). 0 once a team is safe.
 
+**Live odds in the finals** (`liveFinalOdds()`): while the two-week championship and the beer mile (last place) game
+are being played, both tables get a "Live, Wk N" column that refreshes with each live score check. Rating for this
+= 50% (league average + point differential per game) + 25% points per game + 25% ESPN's projected points for this
+week's starters. Expected rest of the week = rating × the share of the lineup's projection still to play (not started:
+full projection; in progress: projection minus points so far). Margin ~ Normal(lead so far + expected rest,
+SD·√(share left A + share left B + 2 × weeks after this one)).
+
+**Who plays whom:** semifinal pairs come from ESPN's schedule for the semifinal week (`semiPairs()`); in this league the
+main bracket is 1v4 and 2v3, and the consolation bracket 5v6 and 7v8. Without a schedule it falls back to top v
+bottom.
+
 **How the odds are set:** each column uses the overall rating through that week (so playoff weeks count once they
 finish). A weekly score is the rating plus a normal swing with the league's pooled week-to-week standard deviation
 (about 24 points in 2026). Team x outscores y over n remaining weeks, already leading by L, with probability
