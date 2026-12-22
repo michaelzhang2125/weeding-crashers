@@ -79,9 +79,8 @@ place (all in `index.html`):
   semifinal, then the two-week 7th-place game). 0 once a team is safe.
 
 **Live odds in the finals** (`liveFinalOdds()`): while the two-week championship and the beer mile (last place) game
-are being played, both tables get a "Live, Wk N" column that refreshes with each live score check. Rating for this
-= 50% (league average + point differential per game) + 25% points per game + 25% ESPN's projected points for this
-week's starters. Expected rest of the week = rating × the share of the lineup's projection still to play (not started:
+are being played, both tables get a "Live, Wk N" column that refreshes with each live score check. Same odds rating, with
+ESPN's projection for this week's lineup. Expected rest of the week = rating × the share of the lineup's projection still to play (not started:
 full projection; in progress: projection minus points so far). Margin ~ Normal(lead so far + expected rest,
 SD·√(share left A + share left B + 2 × weeks after this one)).
 
@@ -89,8 +88,11 @@ SD·√(share left A + share left B + 2 × weeks after this one)).
 main bracket is 1v4 and 2v3, and the consolation bracket 5v6 and 7v8. Without a schedule it falls back to top v
 bottom.
 
-**How the odds are set:** each column uses the overall rating through that week (so playoff weeks count once they
-finish). A weekly score is the rating plus a normal swing with the league's pooled week-to-week standard deviation
+**How the odds are set:** the odds use their own rating (`oddsRate()`), separate from the Team ratings table: 50%
+(league average + point differential per game) + 25% points per game + 25% ESPN's projected points for the team's
+starters in the next week to be played. Projections are saved by `update.py` before each week's first kickoff
+(`proj` in `data.json`; Week 15 of 2026 was recovered from the site's saved data). Each column uses every completed
+week through that week (so playoff weeks count once they finish). A weekly score is the rating plus a normal swing with the league's pooled week-to-week standard deviation
 (about 24 points in 2026). Team x outscores y over n remaining weeks, already leading by L, with probability
 Φ((L + n·gap) / (SD·√(2n))): a one-week game is Φ(gap / (SD·√2)) and the two-week final Φ(gap / SD). With four teams the
 semifinal and the possible finals combine exactly (no simulation). Shown as American odds (+142, −150).

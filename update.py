@@ -355,7 +355,7 @@ def build(store):
     return {'league': store['league'], 'season': store['season'], 'updated': datetime.date.today().isoformat(),
             'throughWeek': finals[-1] if finals else 0, 'settings': store['settings'], 'managers': managers, 'tids': store['teamMap'], 'nfl': dict(store['nfl'], status=store.get('nflStatus'), logos=store.get('nflLogos')) if store.get('nfl') else None, 'odds': {M[str(k)]: v for k, v in (store.get('odds') or {}).get('pct', {}).items()} or None, 'sched': [[w, M[str(h)], M[str(a)]] for w, h, a in store['schedule']] if store.get('schedule') else None,
             'games': games, 'optimal': optimal, 'acq': acq, 'pos': pos, 'trades': tsides, 'tradeItems': titems,
-            'pickups': pickups, 'snaps': store.get('snaps', []), 'rz': store.get('rz'), 'players': players_table(store), 'stints': stints(store), 'ir': (store.get('ir') or {}).get('names', []), 'live': live, 'liveGames': live_games,
+            'pickups': pickups, 'snaps': store.get('snaps', []), 'rz': store.get('rz'), 'players': players_table(store), 'stints': stints(store), 'ir': (store.get('ir') or {}).get('names', []), 'live': live, 'liveGames': live_games, 'proj': store.get('proj', {}),
             'snapSource': 'nflverse snap counts (Pro Football Reference), offensive snaps'}
 
 
@@ -375,6 +375,12 @@ def main():
             if len(wk['matchups']) != 4: fail(f'live week {w}: {len(wk["matchups"])} matchups')
             store['live'] = {'week': w, 'matchups': wk['matchups'], 'lineups': wk.get('lineups', {}), 'teams': wk.get('teams', {}),
                              'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
+            # ESPN's projected points for each team's starters this week, kept from before kickoff (for the playoff odds)
+            lu = wk.get('lineups', {}) or {}
+            tot = {store['teamMap'][str(t)]: round(sum(r[4] for r in rows if r[0] not in ('Bench', 'IR')), 2) for t, rows in lu.items() if str(t) in store['teamMap']}
+            started = any(r[5] != 'pre' for rows in lu.values() for r in rows if r[0] not in ('Bench', 'IR'))
+            proj = store.setdefault('proj', {})
+            if len(tot) == len(store['teamMap']) and (str(w) not in proj or not started): proj[str(w)] = tot
             print(f'week {w}: in progress, live scores updated')
         if isinstance(wk.get('players'), list) and len(wk['players']) >= 50:
             store['players'] = {'rows': wk['players'], 'pulled': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes')}
