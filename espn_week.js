@@ -10,10 +10,11 @@
   const NEED = [['QB', 1], ['RB', 2], ['WR', 2], ['TE', 1], ['FLEX', 1], ['D/ST', 1], ['K', 1]];
   const weekOf = d => Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(SEASON, 8, 8)) / 864e5 / 7) + 1;
 
-  // schedule / finality
+  // schedule: the matchups that include this scoring period. A two-week final is one matchup period (16 holds weeks 16 and 17),
+  // so pick the matchups by scoring period, falling back to the matchup period.
   const sch = await get('?view=mMatchupScore&scoringPeriodId=' + WEEK);
-  const games = (sch.schedule || []).filter(g => g.matchupPeriodId === WEEK);
-  const final = games.length > 0 && games.every(g => g.winner && g.winner !== 'UNDECIDED');
+  const inWeek = g => g.home?.pointsByScoringPeriod?.[WEEK] !== undefined || g.away?.pointsByScoringPeriod?.[WEEK] !== undefined;
+  const games = (sch.schedule || []).filter(g => inWeek(g) || g.matchupPeriodId === WEEK);
   // draft + trades
   const dr = await get('?view=mDraftDetail');
   const drafted = new Set((dr.draftDetail?.picks || []).map(p => p.teamId + '|' + p.playerId));
@@ -23,6 +24,10 @@
   const pro = {}, now = Date.now();
   for (const t of (ps.settings?.proTeams || [])) { const g = (t.proGamesByScoringPeriod || {})[WEEK]?.[0]; pro[t.id] = { abbrev: t.abbrev, g }; }
   const status = tid => { const g = pro[tid]?.g; if (!g) return 'bye'; if (g.statsOfficial || now > g.date + 4.5 * 36e5) return 'done'; return now < g.date ? 'pre' : 'live'; };
+  // finality: every matchup decided, or every NFL game in this week official. ESPN leaves a two-week final's matchups UNDECIDED
+  // until its second week ends, so the game check is what locks week 16 in.
+  const proGames = new Map(Object.values(pro).filter(p => p.g).map(p => [p.g.id, p.g]));
+  const final = games.length > 0 && (games.every(g => g.winner && g.winner !== 'UNDECIDED') || (proGames.size >= 8 && [...proGames.values()].every(g => g.statsOfficial)));
   const name = {}, pos = {}, ptsOf = {};
   const teams = {};
   for (const t of ro.teams) {
@@ -79,7 +84,9 @@
       .map(r => [r.slot, name[r.id], r.pos, r2(r.pts), r2(r.proj), status(r.pro), pro[r.pro]?.abbrev || '']);
     out.teams[tid] = o;
   }
-  const sc = (g, side) => final ? (g[side]?.totalPoints ?? 0) : (g[side]?.totalPointsLive ?? out.teams[g[side]?.teamId]?.pts ?? 0);
+  // ESPN totals cover a whole matchup period, so in the two-week final they add both weeks; use the week's own score there
+  const sc = (g, side) => { const p = g[side]?.pointsByScoringPeriod || {}; if (Object.keys(p).length > 1) return p[WEEK] ?? 0;
+    return final ? (g[side]?.totalPoints ?? 0) : (g[side]?.totalPointsLive ?? out.teams[g[side]?.teamId]?.pts ?? 0); };
   out.matchups = games.map((g, i) => [i + 1, g.home?.teamId, r2(sc(g, 'home')), g.away?.teamId, r2(sc(g, 'away'))]);
   // trade net gain for this week (only trades effective by this week)
   for (const tr of trades) {
